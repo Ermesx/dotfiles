@@ -50,10 +50,12 @@ jobs:
           scoop install chezmoi
           Install-Module Pester -MinimumVersion 6.0.0 -Scope CurrentUser -Force -SkipPublisherCheck
 
-      # The script runs tests/static and every subfolder of tests/windows against the working copy's modules.
-      # -CI: fail the step on any failed test
-      - name: Static and unit tests
-        run: ./tests/run-unit-tests.ps1 -CI
+      # The test scripts know their own paths and fail on a red test; a new test file or folder needs no edit here
+      - name: Static tests
+        run: ./tests/run-static-tests.ps1
+
+      - name: Unit tests
+        run: ./tests/run-unit-tests.ps1
 
       # Same path as the VM: install.ps1 on a copy of this checkout. chezmoi init finds a git repo in its source
       # folder and skips the clone, so the PR's commit is applied, not the default branch.
@@ -69,11 +71,9 @@ jobs:
           Copy-Item $env:GITHUB_WORKSPACE "$HOME\.local\share\chezmoi" -Recurse -Force
           & "$env:GITHUB_WORKSPACE\install.ps1"
 
-      # Scoop and its apps write PATH to the user registry, which this step's process does not see yet
+      # execute-pester.ps1 also reloads PATH from the registry, which this step's process does not see yet
       - name: Post-apply tests
-        run: |
-          $env:PATH = [Environment]::GetEnvironmentVariable('PATH', 'User') + ';' + [Environment]::GetEnvironmentVariable('PATH', 'Machine') + ";$env:PATH"
-          Invoke-Pester -Path tests/windows/Installed-Apps-Modules.Tests.ps1, tests/windows/Profile.Tests.ps1, tests/windows/GitIdentityApplied.Tests.ps1 -Output Detailed -CI
+        run: ./tests/execute-pester.ps1
 
       # The git identity and signing key come from encrypted data and never reach CI. --includes: ~/.gitconfig
       # pulls the identity in through [include], which --global alone does not follow.

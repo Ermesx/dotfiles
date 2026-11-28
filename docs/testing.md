@@ -4,8 +4,8 @@ Three layers, from the most to the least frequent. Design and decisions: [`specs
 
 | Layer | What it proves | Where | When | Command |
 |---|---|---|---|---|
-| **Static** | Every template renders; no decryption when `CI` is set; `packages.yaml` schema; every Scoop item exists in its bucket; doc links resolve | Host and CI | Every change | `pwsh tests/run-unit-tests.ps1` (runs the unit layer too) |
-| **Unit** | Profile modules and admin scripts, with mocks | Host and CI | Every change to them | See *Unit tests against the working copy* |
+| **Static** | Every template renders; no decryption when `CI` is set; `packages.yaml` schema; every Scoop item exists in its bucket; doc links resolve | Host and CI | Every change | `pwsh tests/run-static-tests.ps1` |
+| **Unit** | Profile modules and admin scripts, with mocks | Host and CI | Every change to them | `pwsh tests/run-unit-tests.ps1` |
 | **CI** (`.github/workflows/ci.yml`) | Static + unit, then a real `chezmoi init --apply` on a clean `windows-latest`, then the post-apply tests | GitHub Actions | PRs to `develop`, pushes to `develop` | Runs by itself; `workflow_dispatch` to rerun |
 | **VM** | `install.ps1` end to end as a **standard user** (no admin), including decryption | Vagrant VM | Before large changes | See *VM* |
 
@@ -96,19 +96,24 @@ The runner is elevated, so CI does **not** prove that apply works without admin;
 Tests under `tests/windows/` that check a completed install (`Installed-Apps-Modules.Tests.ps1`,
 `Profile.Tests.ps1`) run after apply only: in CI and in the VM.
 
-## Unit tests against the working copy
+## Test scripts
 
-`pwsh tests/run-unit-tests.ps1` runs `tests/static` and every **subfolder** of `tests/windows`
-(`Write-Pretty/`, `StepProgress/`, `PackageUpdates/`, `AdminSetup/`, …) in one `Invoke-Pester` call, with no
-`chezmoi apply`. A new subfolder is picked up without editing the script or the workflow; the `*.Tests.ps1` files
-directly in `tests/windows` check a finished install and run after apply only. CI runs the same script.
+One script per job, all in `tests/`, without parameters. The two host-side ones exit non-zero on a failed test
+(`Invoke-Pester -CI` is built in), so a red test fails the CI step. They work from any current directory. CI runs the
+first two as separate steps, and the third after apply.
 
-- Works from any current directory (the repo is found from the script's own location).
-- Prepends the source module directory to `PSModulePath` for its own process, so `Import-Module` loads the working
-  copy; without it the *installed* copy from `~/Documents` would be tested.
-- `-Output` (default `Detailed`) and `-CI` (non-zero exit on a failed test) go to `Invoke-Pester`.
-- Only Pester 6 is supported; the test files enforce it with `#Requires`. When it is missing the script stops and
-  prints the `Install-Module` command; it installs nothing.
+| Script | Runs | Where |
+|---|---|---|
+| `run-static-tests.ps1` | `tests/static` | Host, CI |
+| `run-unit-tests.ps1` | Every **subfolder** of `tests/windows` (`Write-Pretty/`, `StepProgress/`, `PackageUpdates/`, `AdminSetup/`, …); a new subfolder needs no other edit | Host, CI |
+| `execute-pester.ps1` | The `*.Tests.ps1` files directly in `tests/windows`, after `chezmoi apply`, against the installed modules | VM, CI |
+
+Each script finds its tests by itself and CI only calls the scripts, so adding a test file or folder needs no other edit.
+
+The unit script prepends the source module directory to `PSModulePath` for its own process, so `Import-Module` loads
+the working copy; without it the *installed* copy from `~/Documents` would be tested. Only Pester 6 is supported; the
+test files enforce it with `#Requires`. The `*.Tests.ps1` files directly in `tests/windows` check a finished install
+and run after apply only.
 
 The `PackageUpdates` tests mock `scoop`, `dotnet`, the Gallery and NuGet; real updates are checked in the VM. The
 admin-setup tests mock `wsl`, `ssh-add`, the service and the registry, and run the aggregate against stub item
