@@ -36,7 +36,8 @@ PowerShell, from the repo root.
 | Render a template | `Get-Content -Raw home/<path>.tmpl \| chezmoi --source . execute-template` |
 | Preview what apply would change (runs no scripts) | `chezmoi --source . diff` |
 | Change the profile selection (see [`docs/packages.md`](docs/packages.md)) | `chezmoi init --prompt` |
-| Static tests (fast; no decryption) | `pwsh -NoProfile -Command 'Import-Module Pester -MinimumVersion 6.0.0; Invoke-Pester tests/static -Output Detailed'` |
+| Static tests (host; no decryption, from any directory) | `pwsh tests/run-static-tests.ps1` |
+| Unit tests against the working copy (host, from any directory) | `pwsh tests/run-unit-tests.ps1` |
 | Full install test (slow) | `cd tests; vagrant up dotfiles-windows`, then in the VM `C:\vagrant\run-tests.ps1 -BRANCH <branch>` |
 
 ## Read before you change

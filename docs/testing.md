@@ -4,8 +4,8 @@ Three layers, from the most to the least frequent. Design and decisions: [`specs
 
 | Layer | What it proves | Where | When | Command |
 |---|---|---|---|---|
-| **Static** | Every template renders; no decryption when `CI` is set; `packages.yaml` schema; every Scoop item exists in its bucket; doc links resolve | Host and CI | Every change | `pwsh -NoProfile -Command 'Import-Module Pester -MinimumVersion 6.0.0; Invoke-Pester tests/static -Output Detailed'` |
-| **Unit** | Profile modules and admin scripts, with mocks | Host and CI | Every change to them | See *Unit tests against the working copy* |
+| **Static** | Every template renders; no decryption when `CI` is set; `packages.yaml` schema; every Scoop item exists in its bucket; doc links resolve | Host and CI | Every change | `pwsh tests/run-static-tests.ps1` |
+| **Unit** | Profile modules and admin scripts, with mocks | Host and CI | Every change to them | `pwsh tests/run-unit-tests.ps1` |
 | **CI** (`.github/workflows/ci.yml`) | Static + unit, then a real `chezmoi init --apply` on a clean `windows-latest`, then the post-apply tests | GitHub Actions | PRs to `develop`, pushes to `develop` | Runs by itself; `workflow_dispatch` to rerun |
 | **VM** | `install.ps1` end to end as a **standard user** (no admin), including decryption | Vagrant VM | Before large changes | See *VM* |
 
@@ -96,23 +96,28 @@ The runner is elevated, so CI does **not** prove that apply works without admin;
 Tests under `tests/windows/` that check a completed install (`Installed-Apps-Modules.Tests.ps1`,
 `Profile.Tests.ps1`) run after apply only: in CI and in the VM.
 
-## Unit tests against the working copy
+## Test scripts
 
-Module tests (`tests/windows/Write-Pretty/`, `tests/windows/StepProgress/`, `tests/windows/PackageUpdates/`) run on the host without applying
-chezmoi: prepend the source module directory to `PSModulePath` in a child shell. Only Pester 6 is supported; the
-test files enforce it with `#Requires`. Name the folders: `tests/windows` itself holds the post-apply tests.
+One script per job, all in `tests/`, without parameters. The two host-side ones exit non-zero on a failed test
+(`Invoke-Pester -CI` is built in), so a red test fails the CI step. All work from any current directory. CI runs the
+first two as separate steps; the "Post-apply tests" step lists its own files and does not call `execute-pester.ps1`
+(a different scope, see below).
 
-```powershell
-pwsh -NoProfile -Command 'Import-Module Pester -MinimumVersion 6.0.0; $env:PSModulePath = "$PWD\home\readonly_Documents\PowerShell\Modules;$env:PSModulePath"; Invoke-Pester tests/windows/Write-Pretty, tests/windows/StepProgress, tests/windows/PackageUpdates -Output Detailed'
-```
+| Script | Runs | Where |
+|---|---|---|
+| `run-static-tests.ps1` | `tests/static` | Host, CI |
+| `run-unit-tests.ps1` | Every **subfolder** of `tests/windows` (`Write-Pretty/`, `StepProgress/`, `PackageUpdates/`, `AdminSetup/`, …); a new subfolder needs no other edit | Host, CI |
+| `execute-pester.ps1` | All of `tests/windows` (root files and subfolders), after `chezmoi apply`, against the installed modules | VM |
 
-Without the `PSModulePath` prefix, `Import-Module` loads the *installed* copy from `~/Documents`. The
-`PackageUpdates` tests mock `scoop`, `dotnet`, the Gallery and NuGet; real updates are checked in the VM.
+The static and unit scripts find their tests by themselves and CI only calls them, so adding a test file or folder
+there needs no other edit. The CI post-apply step runs only the three root files, named in `ci.yml`, so a new
+post-apply file is added there by hand.
 
-The admin-setup tests load scripts from the source, so they need no `PSModulePath` prefix. They mock `wsl`,
-`ssh-add`, the service and the registry, and run the aggregate against stub item scripts; the real admin scripts
-run only in the VM:
+The unit script prepends the source module directory to `PSModulePath` for its own process, so `Import-Module` loads
+the working copy; without it the *installed* copy from `~/Documents` would be tested. Only Pester 6 is supported; the
+test files enforce it with `#Requires`. The `*.Tests.ps1` files directly in `tests/windows` check a finished install
+and run after apply only.
 
-```powershell
-pwsh -NoProfile -Command 'Import-Module Pester -MinimumVersion 6.0.0; Invoke-Pester tests/windows/AdminSetup -Output Detailed'
-```
+The `PackageUpdates` tests mock `scoop`, `dotnet`, the Gallery and NuGet; real updates are checked in the VM. The
+admin-setup tests mock `wsl`, `ssh-add`, the service and the registry, and run the aggregate against stub item
+scripts; the real admin scripts run only in the VM.
