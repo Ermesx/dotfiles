@@ -6,8 +6,10 @@
 Import-Module "$env:CHEZMOI_SOURCE_DIR/readonly_Documents/PowerShell/Modules/StepProgress/StepProgress.psd1" -ErrorAction Stop
 
 Write-Host "► Adding Scoop buckets" -ForegroundColor Cyan
+# `scoop bucket add` warns about a bucket that is already there
+$knownBuckets = @(scoop bucket list 6>$null | ForEach-Object Name)
 {{- range $buckets | uniq }}
-scoop bucket add {{ . }}
+if ({{ . | squote }} -notin $knownBuckets) { scoop bucket add {{ . }} }
 {{- end }}
 {{ if $v.scoop }}
 # A bucket-qualified name such as nerd-fonts/Hasklig-NF is listed by its app name only
