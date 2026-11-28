@@ -63,6 +63,9 @@ function Invoke-ProgressSteps {
     $liveShowing = $false
     $index = 0
 
+    # Cmdlets run by an action (Add-AppxPackage in a Scoop installer, for one) draw their own yellow progress bar over the live line
+    $ProgressPreference = 'SilentlyContinue'
+
     try {
         foreach ($entry in $pending) {
             $index++

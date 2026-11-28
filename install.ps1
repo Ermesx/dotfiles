@@ -22,6 +22,7 @@ function Install-BootstrapApp {
     param ([string]$Name)
 
     $global:LASTEXITCODE = 0
+    $ProgressPreference = 'SilentlyContinue'
     $output = scoop install $Name *>&1 | Out-String
     if ($LASTEXITCODE -ne 0) {
         Write-Host "$([char]0x2717) $Name" -ForegroundColor Red
