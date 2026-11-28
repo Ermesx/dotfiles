@@ -7,6 +7,9 @@ Import-Module "$env:CHEZMOI_SOURCE_DIR/readonly_Documents/PowerShell/Modules/Ste
 $env:PATH = [Environment]::GetEnvironmentVariable('PATH', 'User') + ';' + [Environment]::GetEnvironmentVariable('PATH', 'Machine')
 $env:DOTNET_ROOT = [Environment]::GetEnvironmentVariable('DOTNET_ROOT', 'User')
 
+# This process runs before the profile does, so the banner switch has to be set here as well
+$env:DOTNET_NOLOGO = '1'
+
 $installed = @((dotnet tool list -g --format json | ConvertFrom-Json).data | ForEach-Object packageId)
 $result = Invoke-ProgressSteps -Title 'Installing .NET tools' -Items @(
 {{- range $v.dotnet_tools }}
