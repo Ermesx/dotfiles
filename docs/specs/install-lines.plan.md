@@ -10,18 +10,14 @@
 
 ## Task 1: `Install-BootstrapApp`
 
-**Files:** modify `install.ps1`; create `tests/static/InstallBootstrap.Tests.ps1`.
+**Files:** modify `install.ps1`.
 
-- [ ] Write failing tests: success prints `✓ git` and no Scoop output; failure (stub sets `$global:LASTEXITCODE = 1`)
-  throws, prints `✗ git` and the indented output; one `scoop install` call per app; no `exit`/`Import-Module` in the
-  script.
-- [ ] Run: `Invoke-Pester tests/static/InstallBootstrap.Tests.ps1` fails (function not found).
-- [ ] Implement the function and the loop in `install.ps1`.
-- [ ] Run the new file, then the whole `tests/static` suite: all pass.
+- [ ] Implement the function and the loop in `install.ps1` (reset `$global:LASTEXITCODE` before the scoop call).
+- [ ] Run `tests/static`: all pass (the `--no-tty` test is unchanged).
 - [ ] Commit `feat(install): one line per bootstrap app`.
 
 ## Review Focus
 
-- Failure output must reach the user (tested: indented output on `✗`).
-- Window must stay open under `iex` (tested: no `exit`, failure is `throw`).
-- VM-only, not testable on the host: real Scoop output capture and a first run on a clean machine.
+- A leftover exit code from the user's session must not fail a good install (reset before the call).
+- The window must stay open under `iex`: failure is `throw`, never `exit`.
+- Verified on the VM, not on the host: Scoop output capture, the failing-app path, the CI log lines (spec, Verification).

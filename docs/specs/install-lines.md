@@ -38,6 +38,10 @@ app fails.
 
 | # | Decision | Why |
 |---|---|---|
-| D1 | Tests live in a new file `tests/static/InstallBootstrap.Tests.ps1`; the function is extracted from `install.ps1` by AST and run against a stub `scoop` | Keeps `InstallScripts.Tests.ps1` untouched (it is also changed by #62) and tests behaviour, not text |
+| D1 | No new automated test (owner decision in the PR review) | A short function whose real behaviour (Scoop output, exit codes) a stub cannot prove. It is verified on the VM and in the CI log; the existing `--no-tty` static test still covers the lines around it |
 | D2 | The thrown message names the app: `Installing '<app>' failed (scoop exit code <n>)` | The output above it already carries the reason |
 | D3 | The `✓`/`✗` marks are written with `[char]` code points | `install.ps1` is downloaded and run through `iex` on 5.1; a file without BOM would be misread there |
+
+## Verification
+
+On the VM: a first run shows `► Installing git, chezmoi, pwsh` and one `✓` line per app. A temporary, uncommitted edit with a non-existent app name shows `✗ <app>` with Scoop's output and stops before `chezmoi init`; through `iex (irm …)` the console stays open. CI log: the same three lines in the "Apply dotfiles with install.ps1" step. Host: `tests/static` stays green.
