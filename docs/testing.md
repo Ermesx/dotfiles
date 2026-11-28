@@ -4,7 +4,7 @@ Three layers, from the most to the least frequent. Design and decisions: [`specs
 
 | Layer | What it proves | Where | When | Command |
 |---|---|---|---|---|
-| **Static** | Every template renders; no decryption when `CI` is set; `packages.yaml` schema; every Scoop item exists in its bucket; doc links resolve | Host and CI | Every change | `pwsh -NoProfile -Command 'Import-Module Pester -MinimumVersion 6.0.0; Invoke-Pester tests/static -Output Detailed'` |
+| **Static** | Every template renders; no decryption when `CI` is set; `packages.yaml` schema; every Scoop item exists in its bucket; doc links resolve | Host and CI | Every change | `pwsh tests/run-unit-tests.ps1` (runs the unit layer too) |
 | **Unit** | Profile modules and admin scripts, with mocks | Host and CI | Every change to them | See *Unit tests against the working copy* |
 | **CI** (`.github/workflows/ci.yml`) | Static + unit, then a real `chezmoi init --apply` on a clean `windows-latest`, then the post-apply tests | GitHub Actions | PRs to `develop`, pushes to `develop` | Runs by itself; `workflow_dispatch` to rerun |
 | **VM** | `install.ps1` end to end as a **standard user** (no admin), including decryption | Vagrant VM | Before large changes | See *VM* |
@@ -98,21 +98,18 @@ Tests under `tests/windows/` that check a completed install (`Installed-Apps-Mod
 
 ## Unit tests against the working copy
 
-Module tests (`tests/windows/Write-Pretty/`, `tests/windows/PackageUpdates/`) run on the host without applying
-chezmoi: prepend the source module directory to `PSModulePath` in a child shell. Only Pester 6 is supported; the
-test files enforce it with `#Requires`. Name the folders: `tests/windows` itself holds the post-apply tests.
+`pwsh tests/run-unit-tests.ps1` runs `tests/static` and every **subfolder** of `tests/windows`
+(`Write-Pretty/`, `PackageUpdates/`, `AdminSetup/`, …) in one `Invoke-Pester` call, with no
+`chezmoi apply`. A new subfolder is picked up without editing the script or the workflow; the `*.Tests.ps1` files
+directly in `tests/windows` check a finished install and run after apply only. CI runs the same script.
 
-```powershell
-pwsh -NoProfile -Command 'Import-Module Pester -MinimumVersion 6.0.0; $env:PSModulePath = "$PWD\home\readonly_Documents\PowerShell\Modules;$env:PSModulePath"; Invoke-Pester tests/windows/Write-Pretty, tests/windows/PackageUpdates -Output Detailed'
-```
+- Works from any current directory (the repo is found from the script's own location).
+- Prepends the source module directory to `PSModulePath` for its own process, so `Import-Module` loads the working
+  copy; without it the *installed* copy from `~/Documents` would be tested.
+- `-Output` (default `Detailed`) and `-CI` (non-zero exit on a failed test) go to `Invoke-Pester`.
+- Only Pester 6 is supported; the test files enforce it with `#Requires`. When it is missing the script stops and
+  prints the `Install-Module` command; it installs nothing.
 
-Without the `PSModulePath` prefix, `Import-Module` loads the *installed* copy from `~/Documents`. The
-`PackageUpdates` tests mock `scoop`, `dotnet`, the Gallery and NuGet; real updates are checked in the VM.
-
-The admin-setup tests load scripts from the source, so they need no `PSModulePath` prefix. They mock `wsl`,
-`ssh-add`, the service and the registry, and run the aggregate against stub item scripts; the real admin scripts
-run only in the VM:
-
-```powershell
-pwsh -NoProfile -Command 'Import-Module Pester -MinimumVersion 6.0.0; Invoke-Pester tests/windows/AdminSetup -Output Detailed'
-```
+The `PackageUpdates` tests mock `scoop`, `dotnet`, the Gallery and NuGet; real updates are checked in the VM. The
+admin-setup tests mock `wsl`, `ssh-add`, the service and the registry, and run the aggregate against stub item
+scripts; the real admin scripts run only in the VM.
