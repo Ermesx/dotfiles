@@ -99,16 +99,19 @@ Tests under `tests/windows/` that check a completed install (`Installed-Apps-Mod
 ## Test scripts
 
 One script per job, all in `tests/`, without parameters. The two host-side ones exit non-zero on a failed test
-(`Invoke-Pester -CI` is built in), so a red test fails the CI step. They work from any current directory. CI runs the
-first two as separate steps, and the third after apply.
+(`Invoke-Pester -CI` is built in), so a red test fails the CI step. All work from any current directory. CI runs the
+first two as separate steps; the "Post-apply tests" step lists its own files and does not call `execute-pester.ps1`
+(a different scope, see below).
 
 | Script | Runs | Where |
 |---|---|---|
 | `run-static-tests.ps1` | `tests/static` | Host, CI |
 | `run-unit-tests.ps1` | Every **subfolder** of `tests/windows` (`Write-Pretty/`, `StepProgress/`, `PackageUpdates/`, `AdminSetup/`, …); a new subfolder needs no other edit | Host, CI |
-| `execute-pester.ps1` | The `*.Tests.ps1` files directly in `tests/windows`, after `chezmoi apply`, against the installed modules | VM, CI |
+| `execute-pester.ps1` | All of `tests/windows` (root files and subfolders), after `chezmoi apply`, against the installed modules | VM |
 
-Each script finds its tests by itself and CI only calls the scripts, so adding a test file or folder needs no other edit.
+The static and unit scripts find their tests by themselves and CI only calls them, so adding a test file or folder
+there needs no other edit. The CI post-apply step runs only the three root files, named in `ci.yml`, so a new
+post-apply file is added there by hand.
 
 The unit script prepends the source module directory to `PSModulePath` for its own process, so `Import-Module` loads
 the working copy; without it the *installed* copy from `~/Documents` would be tested. Only Pester 6 is supported; the

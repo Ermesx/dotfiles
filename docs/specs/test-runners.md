@@ -9,7 +9,7 @@ Each test job has one short script in `tests/`, runnable from any current direct
 
 | Script | Job |
 |---|---|
-| `execute-pester.ps1` (exists, narrowed) | After `apply`: what chezmoi installed still works |
+| `execute-pester.ps1` (exists, behaviour unchanged) | After `apply`: what chezmoi installed still works |
 | `run-unit-tests.ps1` (new) | Unit tests of the modules and admin scripts, against the working copy |
 | `run-static-tests.ps1` (new) | Static tests in `tests/static` |
 
@@ -26,7 +26,7 @@ modules.
   inputs; CI gets one step (one summary, one result) per layer, and a person runs the layer they changed. Combining
   them in one script was rejected by the owner.
 - **D2 Unit selection.** Every subfolder of `tests/windows`, found at run time; a new folder needs no other edit. The
-  `*.Tests.ps1` files directly in `tests/windows` are post-apply checks and belong to `execute-pester.ps1`.
+  `*.Tests.ps1` files directly in `tests/windows` are post-apply checks and are left out.
 - **D3 Working copy.** The unit script prepends `home/readonly_Documents/PowerShell/Modules` (found from
   `$PSScriptRoot`) to `PSModulePath` in its own process; without it the installed copy would be tested. The static
   tests load from the source and need no prefix.
@@ -37,21 +37,22 @@ modules.
   function, no error handling, no install hint. A missing Pester 6 fails at the import.
 - **D6 No test of its own.** A test that runs a runner would run the suite recursively, and a test of its text only
   repeats it; the scripts are verified by running them.
-- **D8 No CI edit when tests change.** CI steps contain only the script call; every path lives in the scripts,
-  built from `$PSScriptRoot`. Static takes `tests/static` whole, unit takes every subfolder of `tests/windows`, and
-  `execute-pester.ps1` takes the `*.Tests.ps1` files directly in `tests/windows` by glob (it replaces the three
-  file names that were listed in `ci.yml`) and runs with `-CI`. On the VM it therefore no longer re-runs the unit
-  subfolders against the installed modules, which it did when it ran all of `tests/windows`; they are covered by the
-  unit script.
 - **D7 Independent.** The scripts do not call each other.
+- **D8 No CI edit when tests change (static and unit).** Their CI steps contain only the script call; every path
+  lives in the scripts, built from `$PSScriptRoot`. Static takes `tests/static` whole, unit takes every subfolder of
+  `tests/windows`.
+- **D9 `execute-pester.ps1` keeps its behaviour.** It still runs all of `tests/windows` with `-Output Detailed` and
+  the same PATH reload; the only changes are the Pester 6 import and a simpler path. The CI "Post-apply tests" step
+  covers a different scope (the three root files, named in `ci.yml`), so it is left as it was and is not part of
+  the "no CI edit" rule.
 
 ## Changes
 
 | File | Change |
 |---|---|
 | `tests/run-unit-tests.ps1`, `tests/run-static-tests.ps1` | New |
-| `.github/workflows/ci.yml` | "Static and unit tests" becomes two steps, "Static tests" and "Unit tests", with no arguments; "Post-apply tests" calls `./tests/execute-pester.ps1` instead of listing files |
-| `tests/execute-pester.ps1` | Globs the post-apply files, adds `-CI` |
+| `.github/workflows/ci.yml` | "Static and unit tests" becomes two steps, "Static tests" and "Unit tests", with no arguments; "Post-apply tests" unchanged |
+| `tests/execute-pester.ps1` | Imports Pester 6, simpler path; behaviour unchanged |
 | `docs/testing.md`, `AGENTS.md` | One row per script |
 
 ## Not in scope
