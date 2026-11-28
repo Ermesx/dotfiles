@@ -17,13 +17,11 @@ if (-not (Get-Command -Name scoop -ErrorAction SilentlyContinue)) {
 # Required tools to install
 $apps = @('git', 'chezmoi', 'pwsh')
 
-# One scoop call per app: with several apps in one call Scoop exits 0 even when one failed. Scoop reports through
-# Write-Host, so its output is captured and shown only on failure. This runs inside the user's own session (iex),
-# so a failure is a terminating error, never exit, which would close their window. The marks are code points
-# because the downloaded text has no BOM and Windows PowerShell 5.1 would misread them.
+# One scoop call per app (a multi-app call exits 0 on failure); output shown only on failure; throw, not exit (iex)
 function Install-BootstrapApp {
     param ([string]$Name)
 
+    $global:LASTEXITCODE = 0
     $output = scoop install $Name *>&1 | Out-String
     if ($LASTEXITCODE -ne 0) {
         Write-Host "$([char]0x2717) $Name" -ForegroundColor Red

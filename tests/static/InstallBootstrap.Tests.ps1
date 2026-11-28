@@ -34,6 +34,15 @@ Describe 'Install-BootstrapApp' {
         $script:scoopCalls | Should -Be @('install git')
     }
 
+    It 'ignores an exit code left over from an earlier command in the session' {
+        $global:LASTEXITCODE = 1
+        function scoop { 'ok' }
+
+        $out = (& { Install-BootstrapApp 'git' } *>&1 | Out-String).Trim()
+
+        $out | Should -Be "$([char]0x2713) git"
+    }
+
     It 'prints the failed app and its captured output indented, then throws' {
         $script:scoopExit = 1
         $script:thrown = $null
