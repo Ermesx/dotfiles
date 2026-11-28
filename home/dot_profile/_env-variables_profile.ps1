@@ -1,4 +1,3 @@
-$env:PATH = "$env:PATH;$env:ProgramFiles(x86)\GnuWin32\bin"
 function Get-FlatContent {
     param (
         [string]$Path
