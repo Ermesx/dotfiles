@@ -8,24 +8,20 @@ param (
     [switch]$CI
 )
 
-# tests/static, then each subfolder of tests/windows: a new test folder is picked up without any other edit
-function Get-UnitTestPath([string]$Root) {
-    Join-Path $Root 'tests/static'
-    Get-ChildItem (Join-Path $Root 'tests/windows') -Directory | Sort-Object Name | ForEach-Object FullName
-}
-
 $ErrorActionPreference = 'Stop'
 
 try {
     Import-Module Pester -MinimumVersion 6.0.0
 }
 catch {
-    throw "Pester 6 is required. Install it with: Install-Module Pester -MinimumVersion 6.0.0 -Scope CurrentUser -Force -SkipPublisherCheck"
+    throw 'Pester 6 is required. Install it with: Install-Module Pester -MinimumVersion 6.0.0 -Scope CurrentUser -Force -SkipPublisherCheck'
 }
 
 # Without the prefix Import-Module loads the copy installed in ~/Documents, so the tests would exercise installed
 # code. Process scope only
-$root = Split-Path $PSScriptRoot -Parent
-$env:PSModulePath = "$root\home\readonly_Documents\PowerShell\Modules;$env:PSModulePath"
+$env:PSModulePath = "$PSScriptRoot\..\home\readonly_Documents\PowerShell\Modules;$env:PSModulePath"
 
-Invoke-Pester -Path (Get-UnitTestPath $root) -Output $Output -CI:$CI
+# A new test folder under tests/windows is picked up without any other edit
+$paths = @("$PSScriptRoot/static") + (Get-ChildItem "$PSScriptRoot/windows" -Directory).FullName
+
+Invoke-Pester -Path $paths -Output $Output -CI:$CI

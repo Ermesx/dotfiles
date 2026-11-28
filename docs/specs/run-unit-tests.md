@@ -26,15 +26,14 @@ installed modules.
   filtering by name or tag waits until it is needed.
 - **D5 Pester.** The script imports Pester 6 and, when it is missing, fails with the `Install-Module` command. It
   installs nothing.
-- **D6 Testability.** The selection is a function (`Get-UnitTestPath`) in the script, so a static test can run it
-  against a `TestDrive:` fixture. A test never runs the script itself: it would run the suite recursively.
+- **D6 No test of its own.** The script is a thin wrapper with no helper function. A test that runs it would run the
+  suite recursively, and a test of its text only repeats it; it is verified by running it.
 
 ## Changes
 
 | File | Change |
 |---|---|
 | `tests/run-unit-tests.ps1` | New |
-| `tests/static/RunUnitTests.Tests.ps1` | New: selection, parameters, `PSModulePath` prefix |
 | `.github/workflows/ci.yml` | "Static and unit tests" step calls the script with `-CI`; the Pester install and "Post-apply tests" stay |
 | `docs/testing.md`, `AGENTS.md` | Commands use the script |
 

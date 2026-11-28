@@ -20,17 +20,13 @@
 
 ---
 
-### Task 1: Script and its static test
+### Task 1: Script
 
-**Files:** Create `tests/run-unit-tests.ps1`, `tests/static/RunUnitTests.Tests.ps1`
+**Files:** Create `tests/run-unit-tests.ps1` (params `[string]$Output = 'Detailed'`, `[switch]$CI`; no helper
+function and no test of its own, see D6).
 
-**Interfaces:** Produces `Get-UnitTestPath([string]$Root) -> string[]` (`<Root>/tests/static`, then each
-`<Root>/tests/windows/*/` directory by name); script params `[string]$Output = 'Detailed'`, `[switch]$CI`.
-
-- [ ] Write the test (function taken from the script's syntax tree, `TestDrive:` fixture): order and content,
-  root files ignored, new folder picked up, parameter types and default, `PSModulePath` prefix in the script.
-- [ ] Run it: fails (script missing).
-- [ ] Implement the script; run the test: passes.
+- [ ] Implement it; run it from the repo root and from `tests/`; add a scratch folder under `tests/windows` and see
+  it picked up.
 - [ ] Commit `feat(tests): run-unit-tests.ps1 runs the host-side tests`.
 
 ### Task 2: CI and docs
