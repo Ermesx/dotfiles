@@ -17,8 +17,22 @@ if (-not (Get-Command -Name scoop -ErrorAction SilentlyContinue)) {
 # Required tools to install
 $apps = @('git', 'chezmoi', 'pwsh')
 
+# One scoop call per app (a multi-app call exits 0 on failure); output shown only on failure; throw, not exit (iex)
+function Install-BootstrapApp {
+    param ([string]$Name)
+
+    $global:LASTEXITCODE = 0
+    $output = scoop install $Name *>&1 | Out-String
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "$([char]0x2717) $Name" -ForegroundColor Red
+        Write-Host (($output.TrimEnd() -split '\r?\n' | ForEach-Object { "    $_" }) -join [Environment]::NewLine)
+        throw "Installing '$Name' failed (scoop exit code $LASTEXITCODE)"
+    }
+    Write-Host "$([char]0x2713) $Name" -ForegroundColor Green
+}
+
 Write-Host "► Installing $($apps -join ', ')" -ForegroundColor Cyan
-scoop install @apps
+foreach ($app in $apps) { Install-BootstrapApp $app }
 
 # Refresh PATH without needing to restart the shell
 $userPath = [System.Environment]::GetEnvironmentVariable('PATH', 'User')
