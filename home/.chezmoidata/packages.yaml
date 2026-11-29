@@ -67,6 +67,7 @@ packages:
       sdk:
         scoop:
           - dotnet-sdk
+          - dotnet-core-uninstall
           - nodejs
           - python
           - uv
