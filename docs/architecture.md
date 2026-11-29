@@ -31,5 +31,6 @@ need with `chezmoi --source . managed` while planning and keep it in your plan, 
 | OS-specific behavior | `.chezmoiignore` files and `.chezmoi.os` branches inside templates |
 | Testing (static checks, CI, full install) | `tests/static/` (static layer), `.github/workflows/ci.yml` (CI on `windows-latest`), `tests/` (Vagrant + Pester); layers in [testing.md](testing.md) |
 | Claude Code configuration (`~/.claude`, allowlisted files only; deployed only when `claude-code` is selected) | `home/dot_claude/` and the `.claude` entries in `home/.chezmoiignore`; rationale in [specs/claude-config.md](specs/claude-config.md) |
+| VS Code settings and extensions (portable Scoop install, no Settings Sync) | `home/scoop/persist/vscode/`, `vscode_extensions` in `packages.yaml`, `home/.chezmoiscripts/windows/run_onchange_before_04-vscode-extensions.ps1.tmpl`; see [chezmoi.md](chezmoi.md) |
 | README package table and key bindings list kept in sync with their sources | `.claude/agents/docs-sync.md` (agent) and `.claude/hooks/docs-sync-trigger.py` (reminder hook, wired in `.claude/settings.json`) |
 

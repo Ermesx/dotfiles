@@ -69,3 +69,16 @@ Traps and rules for the chezmoi source in `home/`. Commands are in the root `AGE
   use `chezmoi merge`.
 - Run `gitleaks detect` before pushing new config. It finds credentials, not personal content: review those files
   yourself.
+
+## VS Code
+
+- User settings live in Scoop's `persist` folder (`home/scoop/persist/vscode/data/user-data/User/`), because the
+  Scoop VS Code runs in portable mode. `settings.json` and `keybindings.json` are plain targets: VS Code writes them,
+  and changes made in the UI come back with `chezmoi re-add`.
+- Snippets are separate files whose names are not known in advance, so chezmoi does not see a new one. Find them
+  with `chezmoi unmanaged ~/scoop/persist/vscode/data/user-data/User/snippets` and add each with `chezmoi add`.
+- Extensions are declared as `vscode_extensions` in `packages.yaml` ([packages.md](packages.md)) and installed by
+  `run_onchange_before_04-vscode-extensions.ps1.tmpl`.
+- The repo replaces Settings Sync: keep Sync off. It is a state flag, not a setting, so nothing here enforces it. Never
+  add anything else from `persist/vscode` (`globalStorage`, `workspaceStorage`, `History`, `argv.json`, the extensions
+  folder): it is runtime state.
