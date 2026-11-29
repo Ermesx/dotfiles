@@ -1,6 +1,6 @@
 # Spec: VS Code user settings and extensions from dotfiles
 
-Issue: [#69](https://github.com/Ermesx/dotfiles/issues/69) · Status: Implemented · Date: 2026-11-29 ·
+Issue: [#69](https://github.com/Ermesx/dotfiles/issues/69) · Status: Implemented, acceptance pending (CI, VM) · Date: 2026-11-29 ·
 Plan: [`vscode-config.plan.md`](vscode-config.plan.md)
 
 ## Problem
