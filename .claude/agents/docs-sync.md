@@ -43,16 +43,16 @@ alignment style: pad cells to the widest cell in the column).
   method holds a list, except `wsl`, which is a single distro name (one row). The `pick` key of a profile is not a
   method: skip it. `packages.linux` is out of scope.
 - **Install Type:** by method: `scoop` is `App`, `modules` is `Module`, `dotnet_tools` is `Tool`, `yazi_plugins` is
-  `Yazi plugin`, `wsl` is `WSL distro`.
+  `Yazi plugin`, `vscode_extensions` is `VS Code extension`, `wsl` is `WSL distro`.
 - **Profile:** the name of the profile that holds the item (`base`, `shell`, `sdk`, `containers`, `apps`, `ai`). A
   profile name outside this list is **reported** and its items are left out; do not guess a profile.
 - **Order:** by profile (`base`, `shell`, `sdk`, `containers`, `apps`, `ai`), then by method (`scoop`, `modules`,
-  `dotnet_tools`, `yazi_plugins`, `wsl`), then by YAML order. `global` and `windows` items of one profile are interleaved by this
+  `dotnet_tools`, `yazi_plugins`, `vscode_extensions`, `wsl`), then by YAML order. `global` and `windows` items of one profile are interleaved by this
   rule, not grouped by platform.
 - **Name and Purpose:** ids are Scoop entries (`[bucket/]app`). If the id already has a row (match by the id in
   parentheses in Name, or by the exact Name for ids without one), copy its Name and Purpose cells **verbatim**. For
-  a new id write `Display name (<[bucket/]app>)` — plain id for modules, tools, the yazi plugin and the WSL
-  distro — and a purpose of at most 40 characters in the style of the existing rows. Never reword an existing cell otherwise.
+  a new id write `Display name (<[bucket/]app>)` — plain id for modules, tools, the yazi plugin, VS Code
+  extensions and the WSL distro — and a purpose of at most 40 characters in the style of the existing rows. Never reword an existing cell otherwise.
 - **Removed ids:** rows whose id is no longer in the YAML are dropped.
 
 ## 4. Bindings region

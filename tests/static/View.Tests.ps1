@@ -40,6 +40,22 @@ Describe 'packages view' {
         $shell.dotnet_tools | Should -BeNullOrEmpty
     }
 
+    It 'puts extensions in the profile of their tool' {
+        (Get-PackagesView -Source $root -Data @{ profiles = @('sdk') }).vscode_extensions |
+            Should -Contain 'ms-dotnettools.csdevkit'
+
+        $shell = Get-PackagesView -Source $root -Data @{ profiles = @('shell') }
+        $shell.vscode_extensions | Should -Contain 'ms-vscode.powershell'
+        $shell.vscode_extensions | Should -Not -Contain 'ms-dotnettools.csdevkit'
+    }
+
+    It 'installs the Claude Code extension only when picked' {
+        (Get-PackagesView -Source $root -Data @{ profiles = @('ai'); picks = @{ ai = @('claude-code') } }).vscode_extensions |
+            Should -Not -Contain 'anthropic.claude-code'
+        (Get-PackagesView -Source $root -Data @{ profiles = @('ai'); picks = @{ ai = @('anthropic.claude-code') } }).vscode_extensions |
+            Should -Contain 'anthropic.claude-code'
+    }
+
     It 'takes only picked items of a pick profile' {
         $view = Get-PackagesView -Source $root -Data @{ profiles = @('apps'); picks = @{ apps = @('rider') } }
 

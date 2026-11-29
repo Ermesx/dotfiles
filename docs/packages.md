@@ -27,6 +27,7 @@
 | windows | `scoop` | `[bucket/]app`; a bare name is the `main` bucket | `scoop info <entry>` on a machine with Scoop |
 | windows | `modules` | PowerShell Gallery module, installed `-Scope CurrentUser` | `Find-Module <name>` |
 | windows | `wsl` | one WSL distro name (a scalar, not a list) | `wsl --list --online` |
+| windows | `vscode_extensions` | VS Code extension id, lower case, installed with `code --install-extension` | the Marketplace page or `code --install-extension <id>` |
 | global | `dotnet_tools` | .NET global tool package id | `dotnet tool search <id>` |
 | global | `yazi_plugins` | `owner/repo:plugin`, installed with `ya pkg add` | the plugin repository |
 | linux | `brew` | Homebrew formula | `brew info <name>` |

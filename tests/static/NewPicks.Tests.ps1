@@ -23,7 +23,7 @@ Describe 'new picks notice' {
         Get-Notice @{
             profiles = @('apps', 'ai')
             picks    = @{ apps = @('rider'); ai = @() }
-            offered  = @{ apps = @('rider', 'googlechrome', 'postman', 'vagrant'); ai = @('claude-code') }
+            offered  = @{ apps = @('rider', 'googlechrome', 'postman', 'vagrant'); ai = @('claude-code', 'anthropic.claude-code') }
         } | Should -Match '^\s*$'
     }
 
@@ -35,7 +35,7 @@ Describe 'new picks notice' {
         }
 
         $out | Should -Match '► New items to choose from \(not installed\):'
-        $out | Should -Match "(?m)^Write-Host '    ai:   claude-code'\s*$"
+        $out | Should -Match "(?m)^Write-Host '    ai:   claude-code, anthropic\.claude-code'\s*$"
         $out | Should -Match "(?m)^Write-Host '    apps: vagrant'\s*$"
         $out | Should -Match "(?m)^Write-Host '  Choose with: chezmoi init --apply --prompt'\s*$"
     }
