@@ -83,6 +83,12 @@ Things that bite:
 | delta (delta)                                              | base       | App          | Syntax-highlighted diffs              |
 | less (less)                                                | base       | App          | Pager utility                         |
 | jq (jq)                                                    | base       | App          | JSON processor                        |
+| ms-vscode.powershell                                       | base       | VS Code      | PowerShell language support           |
+| ms-vscode-remote.remote-wsl                                | base       | VS Code      | Open folders inside WSL               |
+| davidanson.vscode-markdownlint                             | base       | VS Code      | Markdown linting                      |
+| esbenp.prettier-vscode                                     | base       | VS Code      | Code formatter                        |
+| redhat.vscode-yaml                                         | base       | VS Code      | YAML language support                 |
+| mechatroner.rainbow-csv                                    | base       | VS Code      | Colored columns for CSV files         |
 | Starship (starship)                                        | shell      | App          | Cross-shell prompt                    |
 | zoxide (zoxide)                                            | shell      | App          | Smart directory navigation            |
 | yazi (yazi)                                                | shell      | App          | TUI file manager                      |
@@ -101,6 +107,7 @@ Things that bite:
 | posh-git                                                   | shell      | Module       | Git prompt enhancements               |
 | yazi-rs/plugins:full-border                                | shell      | Yazi plugin  | Full border for yazi panes            |
 | Microsoft .NET SDK (dotnet-sdk)                            | sdk        | App          | .NET SDK, latest release              |
+| dotnet-core-uninstall (dotnet-core-uninstall)              | sdk        | App          | Remove old .NET SDKs and runtimes     |
 | Node.js (nodejs)                                           | sdk        | App          | JavaScript runtime                    |
 | Python (python)                                            | sdk        | App          | Python runtime                        |
 | uv (uv)                                                    | sdk        | App          | Python package manager                |
@@ -118,15 +125,20 @@ Things that bite:
 | dotnet-dump (dotnet-dump)                                  | sdk        | Tool         | Dump process analysis                 |
 | dotnet-stack (dotnet-stack)                                | sdk        | Tool         | Managed stack trace tool              |
 | refitter                                                   | sdk        | Tool         | Refit client generator from OpenAPI   |
+| ms-dotnettools.csdevkit                                    | sdk        | VS Code      | C# Dev Kit for .NET development       |
+| ms-python.python                                           | sdk        | VS Code      | Python language support               |
 | Ubuntu-24.04                                               | sdk        | WSL distro   | Linux distro for WSL                  |
 | Rancher Desktop (extras/rancher-desktop)                   | containers | App          | Container engine (WSL) and docker CLI |
 | lazydocker (lazydocker)                                    | containers | App          | TUI for Docker                        |
 | DockerCompletion                                           | containers | Module       | Docker command completion             |
+| ms-azuretools.vscode-containers                            | containers | VS Code      | Manage containers and images          |
+| ms-vscode-remote.remote-containers                         | containers | VS Code      | Develop inside dev containers         |
 | JetBrains Rider (extras/rider)                             | apps       | App          | .NET IDE                              |
 | Google Chrome (extras/googlechrome)                        | apps       | App          | Web browser                           |
 | Postman (extras/postman)                                   | apps       | App          | API client                            |
 | Vagrant (vagrant)                                          | apps       | App          | VM environments for testing           |
 | Claude Code (claude-code)                                  | ai         | App          | AI coding assistant CLI               |
+| anthropic.claude-code                                      | ai         | VS Code      | Claude Code inside VS Code            |
 <!-- END:packages -->
 
 ---

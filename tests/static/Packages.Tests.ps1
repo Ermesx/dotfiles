@@ -12,6 +12,13 @@ Describe 'packages.yaml schema' {
         Get-PackagesSchemaProblem -Packages $packages | Should -BeNullOrEmpty
     }
 
+    It 'writes VS Code extension ids in lower case' {
+        $ids = @($packages.windows.profiles.PSObject.Properties.Value | ForEach-Object { $_.vscode_extensions } | Where-Object { $_ })
+
+        $ids.Count | Should -BeGreaterThan 0
+        $ids | ForEach-Object { $_ | Should -MatchExactly '^[a-z0-9-]+\.[a-z0-9-]+$' }
+    }
+
     It 'reports <Case>' -ForEach @(
         @{ Case = 'a Linux method on Windows';     Key = 'brew';   Json = '{"windows":{"profiles":{"base":{"brew":["git"]}}}}' }
         @{ Case = 'a Windows method in global';    Key = 'scoop';  Json = '{"global":{"profiles":{"sdk":{"scoop":["git"]}}}}' }

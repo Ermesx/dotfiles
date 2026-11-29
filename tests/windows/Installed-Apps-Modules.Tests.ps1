@@ -10,12 +10,14 @@ Describe 'After installing dotfiles' {
         $apps = @($view.scoop | Where-Object { $_ } | ForEach-Object { ($_ -split '/')[-1] })
         $modules = @($view.modules | Where-Object { $_ })
         $tools = @($view.dotnet_tools | Where-Object { $_ })
+        $extensions = @($view.vscode_extensions | Where-Object { $_ })
     }
 
     BeforeAll {
         $installedApps = @(try { scoop list | ForEach-Object Name } catch { })
         $installedModules = @(Get-InstalledModule -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
         $installedTools = @(try { dotnet tool list -g | Select-Object -Skip 2 | ForEach-Object { ($_ -split '\s+')[0] } } catch { })
+        $installedExtensions = @(try { code --list-extensions } catch { })
     }
 
     Context 'Apps' {
@@ -33,6 +35,12 @@ Describe 'After installing dotfiles' {
     Context '.NET tools' {
         It 'should have installed <_>' -ForEach $tools {
             $installedTools | Should -Contain $_
+        }
+    }
+
+    Context 'VS Code extensions' {
+        It 'should have installed <_>' -ForEach $extensions {
+            $installedExtensions | Should -Contain $_
         }
     }
 }

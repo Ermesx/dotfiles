@@ -1,0 +1,17 @@
+{{- $v := includeTemplate "packages.tmpl" . | fromJson -}}
+{{- if $v.vscode_extensions }}
+Import-Module "$env:CHEZMOI_SOURCE_DIR/readonly_Documents/PowerShell/Modules/StepProgress/StepProgress.psd1" -ErrorAction Stop
+
+# The Scoop manifest adds VS Code's bin folder to the user PATH instead of a shim; this process,
+# started by chezmoi before the install, does not see it yet
+$env:PATH = [Environment]::GetEnvironmentVariable('PATH', 'User') + ';' + [Environment]::GetEnvironmentVariable('PATH', 'Machine')
+
+$installed = @(code --list-extensions)
+$result = Invoke-ProgressSteps -Title 'Installing VS Code extensions' -Items @(
+{{- range $v.vscode_extensions }}
+    {{ . | squote }}
+{{- end }}
+) -IsPresent { param($id) $id -in $installed } -Action { param($id) code --install-extension $id }
+
+exit (Get-ProgressExitCode $result)
+{{ end }}

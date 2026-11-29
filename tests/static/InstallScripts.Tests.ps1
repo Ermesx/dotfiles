@@ -57,6 +57,30 @@ Describe 'install scripts follow the selection' {
         Get-RenderedScript 'run_onchange_before_03-dotnet-tools.ps1.tmpl' -Data $data | Should -Not -Match 'dotnet tool install'
     }
 
+    It 'installs the VS Code extensions of the selection' {
+        $out = Get-RenderedScript 'run_onchange_before_04-vscode-extensions.ps1.tmpl' -Data @{ profiles = @('shell') }
+
+        $out | Should -Match "(?m)^\s*'ms-vscode\.powershell'\s*$"
+        $out | Should -Not -Match "'ms-dotnettools\.csdevkit'"
+        $out | Should -Not -Match "'anthropic\.claude-code'"
+        # VS Code installed earlier in the same apply is on the user PATH only
+        $out | Should -Match "GetEnvironmentVariable\('PATH', 'User'\)"
+        $out | Should -Match 'code --install-extension'
+    }
+
+    It 'ignores CI for the VS Code extensions' {
+        $data = @{ profiles = @('sdk') }
+
+        Get-RenderedScript 'run_onchange_before_04-vscode-extensions.ps1.tmpl' -Data $data |
+            Should -Be (Get-RenderedScript 'run_onchange_before_04-vscode-extensions.ps1.tmpl' -Data $data -NoCi)
+    }
+
+    It 'renders the VS Code extensions script only when there are extensions' {
+        # The repo always selects base extensions, so the empty case is checked on the guard itself
+        Get-Content -Raw "$root/home/.chezmoiscripts/windows/run_onchange_before_04-vscode-extensions.ps1.tmpl" |
+            Should -Match '^\{\{- \$v := includeTemplate "packages\.tmpl" \. \| fromJson -\}\}\r?\n\{\{- if \$v\.vscode_extensions \}\}'
+    }
+
     It 'passes --no-tty to chezmoi init only when CI is true' {
         # A runner has no TTY, so chezmoi reads prompt answers from stdin there; the work email reaches CI
         # through DOTFILES_GIT_WORK_EMAIL because of this

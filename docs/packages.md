@@ -27,6 +27,7 @@
 | windows | `scoop` | `[bucket/]app`; a bare name is the `main` bucket | `scoop info <entry>` on a machine with Scoop |
 | windows | `modules` | PowerShell Gallery module, installed `-Scope CurrentUser` | `Find-Module <name>` |
 | windows | `wsl` | one WSL distro name (a scalar, not a list) | `wsl --list --online` |
+| windows | `vscode_extensions` | VS Code extension id, lower case, installed with `code --install-extension` | the Marketplace page or `code --install-extension <id>` |
 | global | `dotnet_tools` | .NET global tool package id | `dotnet tool search <id>` |
 | global | `yazi_plugins` | `owner/repo:plugin`, installed with `ya pkg add` | the plugin repository |
 | linux | `brew` | Homebrew formula | `brew info <name>` |
@@ -90,7 +91,7 @@ Every consumer (install scripts, profile template, tests, the admin step) reads
 | Key | Holds |
 |---|---|
 | `profiles` | Selected profile names, `base` included |
-| `scoop`, `modules`, `dotnet_tools`, `yazi_plugins` | Items of the selected profiles and picks, global and the current OS merged |
+| `scoop`, `modules`, `dotnet_tools`, `yazi_plugins`, `vscode_extensions` | Items of the selected profiles and picks, global and the current OS merged |
 | `wsl` | The WSL distro, or an empty string |
 | `wsl_platform` | `true` when the Windows WSL platform (the admin step) is needed: a distro is set or `rancher-desktop` is selected. The Ubuntu distro itself still comes only with `sdk` |
 | `tools` | Labels of every selected item: Scoop app name (no bucket), module, dotnet tool and yazi plugin |

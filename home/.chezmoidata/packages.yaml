@@ -27,7 +27,7 @@ packages:
           - dotnet-stack
           - refitter
 
-  # methods: scoop ([bucket/]app; buckets taken from the prefix), modules (Install-Module -Scope CurrentUser), wsl (one distro, a scalar)
+  # methods: scoop ([bucket/]app; buckets taken from the prefix), modules (Install-Module -Scope CurrentUser), wsl (one distro, a scalar), vscode_extensions (code --install-extension)
   windows:
     profiles:
       base:
@@ -45,6 +45,13 @@ packages:
           - delta
           - less
           - jq
+        vscode_extensions:
+          - ms-vscode.powershell
+          - ms-vscode-remote.remote-wsl
+          - davidanson.vscode-markdownlint
+          - esbenp.prettier-vscode
+          - redhat.vscode-yaml
+          - mechatroner.rainbow-csv
       shell:
         scoop:
           # shell
@@ -73,12 +80,18 @@ packages:
           - uv
         modules: [powershell-yaml, Pester]
         wsl: Ubuntu-24.04
+        vscode_extensions:
+          - ms-dotnettools.csdevkit
+          - ms-python.python
       containers:
         scoop:
           # Linux engine in its own WSL distro; also the only docker, compose and buildx on PATH (ADR-0004)
           - extras/rancher-desktop
           - lazydocker
         modules: [DockerCompletion]
+        vscode_extensions:
+          - ms-azuretools.vscode-containers
+          - ms-vscode-remote.remote-containers
       apps:
         pick: true
         scoop:
@@ -89,6 +102,7 @@ packages:
       ai:
         pick: true
         scoop: [claude-code]
+        vscode_extensions: [anthropic.claude-code]
 
   # methods: brew, zsh_plugins (Linux scripts are out of scope, see #12)
   linux:
