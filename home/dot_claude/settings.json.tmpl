@@ -1,6 +1,8 @@
 {
   "env": {
-    "PYTHONUTF8": "1"
+    "PYTHONUTF8": "1",
+    {{- /* Git comes from Scoop; Claude Code finds only the shim, not bash.exe next to the real git */}}
+    "CLAUDE_CODE_GIT_BASH_PATH": {{ joinPath (env "SCOOP" | default (joinPath .chezmoi.homeDir "scoop")) "apps" "git" "current" "bin" "bash.exe" | toJson }}
   },
   "permissions": {
     "defaultMode": "auto"

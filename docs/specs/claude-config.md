@@ -73,8 +73,9 @@ in the plan's Task 3 against the real files.
 - **R5** Existing entries of both branches are unchanged.
 
 **Managed files** (`home/dot_claude/`)
-- **R6** `CLAUDE.md` and `settings.json` from the current `~/.claude`, byte-identical (LF). No `.tmpl`, no
-  `readonly_`. Other D2 entries are not created.
+- **R6** `CLAUDE.md` and `settings.json` from the current `~/.claude`, byte-identical (LF). No `readonly_`. Other
+  D2 entries are not created. `settings.json` is a `.tmpl` only to set `CLAUDE_CODE_GIT_BASH_PATH` from the Scoop
+  root (`$SCOOP`, else `~/scoop`): Claude Code finds Scoop's git shim, not the `bash.exe` beside the real git.
 - **R7** After the change, on Windows: `chezmoi --source . managed` lists only `.claude` plus the two files;
   `chezmoi --source . status` and `diff` are empty; `chezmoi --source . unmanaged ~/.claude` shows no state
   directory (`state`, `plans`, `telemetry`, `chrome`, `ide`, `projects`, `daemon*`, caches, `.last-cleanup`).
