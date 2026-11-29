@@ -69,76 +69,76 @@ Things that bite:
 ## 📦 Installed Applications & Modules
 
 <!-- BEGIN:packages -->
-| Name                                                       | Profile    | Install Type      | Purpose                               |
-|------------------------------------------------------------|------------|-------------------|---------------------------------------|
-| PowerShell 7 (pwsh)                                        | base       | App               | Modern PowerShell shell               |
-| Git (git)                                                  | base       | App               | Git version control                   |
-| chezmoi (chezmoi)                                          | base       | App               | Templated dotfiles manager            |
-| 7-Zip (7zip)                                               | base       | App               | File archiver                         |
-| Windows Terminal (extras/windows-terminal)                 | base       | App               | Terminal emulator                     |
-| PowerToys (extras/powertoys)                               | base       | App               | Power utilities for Windows           |
-| Caffeine (extras/caffeine)                                 | base       | App               | Keep the screen awake                 |
-| Hasklig Nerd Font (nerd-fonts/Hasklig-NF)                  | base       | App               | Programming font with ligatures       |
-| Visual Studio Code (extras/vscode)                         | base       | App               | Code editor                           |
-| delta (delta)                                              | base       | App               | Syntax-highlighted diffs              |
-| less (less)                                                | base       | App               | Pager utility                         |
-| jq (jq)                                                    | base       | App               | JSON processor                        |
-| ms-vscode.powershell                                       | base       | VS Code extension | PowerShell language support           |
-| ms-vscode-remote.remote-wsl                                | base       | VS Code extension | Open folders inside WSL               |
-| davidanson.vscode-markdownlint                             | base       | VS Code extension | Markdown linting                      |
-| esbenp.prettier-vscode                                     | base       | VS Code extension | Code formatter                        |
-| redhat.vscode-yaml                                         | base       | VS Code extension | YAML language support                 |
-| mechatroner.rainbow-csv                                    | base       | VS Code extension | Colored columns for CSV files         |
-| Starship (starship)                                        | shell      | App               | Cross-shell prompt                    |
-| zoxide (zoxide)                                            | shell      | App               | Smart directory navigation            |
-| yazi (yazi)                                                | shell      | App               | TUI file manager                      |
-| fzf (fzf)                                                  | shell      | App               | Fuzzy finder                          |
-| fd (fd)                                                    | shell      | App               | Fast file search                      |
-| ripgrep (ripgrep)                                          | shell      | App               | Fast text search                      |
-| eza (eza)                                                  | shell      | App               | Modern ls replacement                 |
-| bat (bat)                                                  | shell      | App               | Syntax-highlighting cat               |
-| onefetch (extras/onefetch)                                 | shell      | App               | Repo summary in terminal              |
-| lazygit (extras/lazygit)                                   | shell      | App               | TUI for Git                           |
-| gitql (gitql)                                              | shell      | App               | Query Git repos with SQL-like syntax  |
-| GitHub CLI (gh)                                            | shell      | App               | GitHub from the terminal              |
-| Gitleaks (gitleaks)                                        | shell      | App               | Secret scanner for Git repos          |
-| Terminal-Icons                                             | shell      | Module            | File and folder icons in terminal     |
-| PSfzf                                                      | shell      | Module            | PowerShell integration for fzf        |
-| posh-git                                                   | shell      | Module            | Git prompt enhancements               |
-| yazi-rs/plugins:full-border                                | shell      | Yazi plugin       | Full border for yazi panes            |
-| Microsoft .NET SDK (dotnet-sdk)                            | sdk        | App               | .NET SDK, latest release              |
-| dotnet-core-uninstall (dotnet-core-uninstall)              | sdk        | App               | Remove old .NET SDKs and runtimes     |
-| Node.js (nodejs)                                           | sdk        | App               | JavaScript runtime                    |
-| Python (python)                                            | sdk        | App               | Python runtime                        |
-| uv (uv)                                                    | sdk        | App               | Python package manager                |
-| powershell-yaml                                            | sdk        | Module            | YAML parsing for PowerShell           |
-| Pester                                                     | sdk        | Module            | PowerShell testing framework          |
-| dotnet-ef (dotnet-ef)                                      | sdk        | Tool              | EF Core migrations CLI                |
-| dotnet-reportgenerator (dotnet-reportgenerator-globaltool) | sdk        | Tool              | Coverage report generator             |
-| dotnet-outdated (dotnet-outdated-tool)                     | sdk        | Tool              | Check outdated NuGet packages         |
-| dotnet-user-secrets (dotnet-user-secrets)                  | sdk        | Tool              | Manage user secrets                   |
-| dotnet-dev-certs (dotnet-dev-certs)                        | sdk        | Tool              | Manage dev HTTPS certs                |
-| gitversion (gitversion.tool)                               | sdk        | Tool              | Semantic version from git             |
-| dotnet-coverage (dotnet-coverage)                          | sdk        | Tool              | Collect code coverage                 |
-| dotnet-trace (dotnet-trace)                                | sdk        | Tool              | Performance tracing                   |
-| dotnet-counters (dotnet-counters)                          | sdk        | Tool              | Monitor performance counters          |
-| dotnet-dump (dotnet-dump)                                  | sdk        | Tool              | Dump process analysis                 |
-| dotnet-stack (dotnet-stack)                                | sdk        | Tool              | Managed stack trace tool              |
-| refitter                                                   | sdk        | Tool              | Refit client generator from OpenAPI   |
-| ms-dotnettools.csdevkit                                    | sdk        | VS Code extension | C# Dev Kit for .NET development       |
-| ms-python.python                                           | sdk        | VS Code extension | Python language support               |
-| Ubuntu-24.04                                               | sdk        | WSL distro        | Linux distro for WSL                  |
-| Rancher Desktop (extras/rancher-desktop)                   | containers | App               | Container engine (WSL) and docker CLI |
-| lazydocker (lazydocker)                                    | containers | App               | TUI for Docker                        |
-| DockerCompletion                                           | containers | Module            | Docker command completion             |
-| ms-azuretools.vscode-containers                            | containers | VS Code extension | Manage containers and images          |
-| ms-vscode-remote.remote-containers                         | containers | VS Code extension | Develop inside dev containers         |
-| JetBrains Rider (extras/rider)                             | apps       | App               | .NET IDE                              |
-| Google Chrome (extras/googlechrome)                        | apps       | App               | Web browser                           |
-| Postman (extras/postman)                                   | apps       | App               | API client                            |
-| Vagrant (vagrant)                                          | apps       | App               | VM environments for testing           |
-| Claude Code (claude-code)                                  | ai         | App               | AI coding assistant CLI               |
-| anthropic.claude-code                                      | ai         | VS Code extension | Claude Code inside VS Code            |
+| Name                                                       | Profile    | Install Type | Purpose                               |
+|------------------------------------------------------------|------------|--------------|---------------------------------------|
+| PowerShell 7 (pwsh)                                        | base       | App          | Modern PowerShell shell               |
+| Git (git)                                                  | base       | App          | Git version control                   |
+| chezmoi (chezmoi)                                          | base       | App          | Templated dotfiles manager            |
+| 7-Zip (7zip)                                               | base       | App          | File archiver                         |
+| Windows Terminal (extras/windows-terminal)                 | base       | App          | Terminal emulator                     |
+| PowerToys (extras/powertoys)                               | base       | App          | Power utilities for Windows           |
+| Caffeine (extras/caffeine)                                 | base       | App          | Keep the screen awake                 |
+| Hasklig Nerd Font (nerd-fonts/Hasklig-NF)                  | base       | App          | Programming font with ligatures       |
+| Visual Studio Code (extras/vscode)                         | base       | App          | Code editor                           |
+| delta (delta)                                              | base       | App          | Syntax-highlighted diffs              |
+| less (less)                                                | base       | App          | Pager utility                         |
+| jq (jq)                                                    | base       | App          | JSON processor                        |
+| ms-vscode.powershell                                       | base       | VS Code      | PowerShell language support           |
+| ms-vscode-remote.remote-wsl                                | base       | VS Code      | Open folders inside WSL               |
+| davidanson.vscode-markdownlint                             | base       | VS Code      | Markdown linting                      |
+| esbenp.prettier-vscode                                     | base       | VS Code      | Code formatter                        |
+| redhat.vscode-yaml                                         | base       | VS Code      | YAML language support                 |
+| mechatroner.rainbow-csv                                    | base       | VS Code      | Colored columns for CSV files         |
+| Starship (starship)                                        | shell      | App          | Cross-shell prompt                    |
+| zoxide (zoxide)                                            | shell      | App          | Smart directory navigation            |
+| yazi (yazi)                                                | shell      | App          | TUI file manager                      |
+| fzf (fzf)                                                  | shell      | App          | Fuzzy finder                          |
+| fd (fd)                                                    | shell      | App          | Fast file search                      |
+| ripgrep (ripgrep)                                          | shell      | App          | Fast text search                      |
+| eza (eza)                                                  | shell      | App          | Modern ls replacement                 |
+| bat (bat)                                                  | shell      | App          | Syntax-highlighting cat               |
+| onefetch (extras/onefetch)                                 | shell      | App          | Repo summary in terminal              |
+| lazygit (extras/lazygit)                                   | shell      | App          | TUI for Git                           |
+| gitql (gitql)                                              | shell      | App          | Query Git repos with SQL-like syntax  |
+| GitHub CLI (gh)                                            | shell      | App          | GitHub from the terminal              |
+| Gitleaks (gitleaks)                                        | shell      | App          | Secret scanner for Git repos          |
+| Terminal-Icons                                             | shell      | Module       | File and folder icons in terminal     |
+| PSfzf                                                      | shell      | Module       | PowerShell integration for fzf        |
+| posh-git                                                   | shell      | Module       | Git prompt enhancements               |
+| yazi-rs/plugins:full-border                                | shell      | Yazi plugin  | Full border for yazi panes            |
+| Microsoft .NET SDK (dotnet-sdk)                            | sdk        | App          | .NET SDK, latest release              |
+| dotnet-core-uninstall (dotnet-core-uninstall)              | sdk        | App          | Remove old .NET SDKs and runtimes     |
+| Node.js (nodejs)                                           | sdk        | App          | JavaScript runtime                    |
+| Python (python)                                            | sdk        | App          | Python runtime                        |
+| uv (uv)                                                    | sdk        | App          | Python package manager                |
+| powershell-yaml                                            | sdk        | Module       | YAML parsing for PowerShell           |
+| Pester                                                     | sdk        | Module       | PowerShell testing framework          |
+| dotnet-ef (dotnet-ef)                                      | sdk        | Tool         | EF Core migrations CLI                |
+| dotnet-reportgenerator (dotnet-reportgenerator-globaltool) | sdk        | Tool         | Coverage report generator             |
+| dotnet-outdated (dotnet-outdated-tool)                     | sdk        | Tool         | Check outdated NuGet packages         |
+| dotnet-user-secrets (dotnet-user-secrets)                  | sdk        | Tool         | Manage user secrets                   |
+| dotnet-dev-certs (dotnet-dev-certs)                        | sdk        | Tool         | Manage dev HTTPS certs                |
+| gitversion (gitversion.tool)                               | sdk        | Tool         | Semantic version from git             |
+| dotnet-coverage (dotnet-coverage)                          | sdk        | Tool         | Collect code coverage                 |
+| dotnet-trace (dotnet-trace)                                | sdk        | Tool         | Performance tracing                   |
+| dotnet-counters (dotnet-counters)                          | sdk        | Tool         | Monitor performance counters          |
+| dotnet-dump (dotnet-dump)                                  | sdk        | Tool         | Dump process analysis                 |
+| dotnet-stack (dotnet-stack)                                | sdk        | Tool         | Managed stack trace tool              |
+| refitter                                                   | sdk        | Tool         | Refit client generator from OpenAPI   |
+| ms-dotnettools.csdevkit                                    | sdk        | VS Code      | C# Dev Kit for .NET development       |
+| ms-python.python                                           | sdk        | VS Code      | Python language support               |
+| Ubuntu-24.04                                               | sdk        | WSL distro   | Linux distro for WSL                  |
+| Rancher Desktop (extras/rancher-desktop)                   | containers | App          | Container engine (WSL) and docker CLI |
+| lazydocker (lazydocker)                                    | containers | App          | TUI for Docker                        |
+| DockerCompletion                                           | containers | Module       | Docker command completion             |
+| ms-azuretools.vscode-containers                            | containers | VS Code      | Manage containers and images          |
+| ms-vscode-remote.remote-containers                         | containers | VS Code      | Develop inside dev containers         |
+| JetBrains Rider (extras/rider)                             | apps       | App          | .NET IDE                              |
+| Google Chrome (extras/googlechrome)                        | apps       | App          | Web browser                           |
+| Postman (extras/postman)                                   | apps       | App          | API client                            |
+| Vagrant (vagrant)                                          | apps       | App          | VM environments for testing           |
+| Claude Code (claude-code)                                  | ai         | App          | AI coding assistant CLI               |
+| anthropic.claude-code                                      | ai         | VS Code      | Claude Code inside VS Code            |
 <!-- END:packages -->
 
 ---

@@ -103,7 +103,7 @@ It 'writes VS Code extension ids in lower case' {
 - [ ] **Step 5: Run the tests to verify they pass.** Same command as Step 2. Expected: all PASS, including
   `accepts the repo packages`.
 - [ ] **Step 6: Docs** — add the spec R4 row to `docs/packages.md`; edit `.claude/agents/docs-sync.md` per R5.
-- [ ] **Step 7: Run the `docs-sync` agent.** Expected: 11 new ReadMe rows with Install Type `VS Code extension`,
+- [ ] **Step 7: Run the `docs-sync` agent.** Expected: 11 new ReadMe rows with Install Type `VS Code`,
   Name the plain id, profiles `base` (6), `sdk` (2), `containers` (2), `ai` (1); no other ReadMe diff.
 - [ ] **Step 8: Commit** — `feat(packages): declare VS Code extensions per profile (#69)`.
 
