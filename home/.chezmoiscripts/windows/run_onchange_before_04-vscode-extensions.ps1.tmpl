@@ -9,8 +9,9 @@ $env:PATH = [Environment]::GetEnvironmentVariable('PATH', 'User') + ';' + [Envir
 # The CLI's Node trusts only its bundled CAs; a TLS-intercepting proxy signs with a root CA that is in the
 # Windows store only, so every Marketplace download failed with 'unable to get local issuer certificate'
 $env:NODE_USE_SYSTEM_CA = '1'
-# Behind a proxy the CLI prints a url.parse() deprecation warning per call, which buries the real errors
-$env:NODE_OPTIONS = '--no-deprecation'
+# Behind a proxy the CLI prints a url.parse() deprecation warning per call, which buries the real errors;
+# appended so options the user already set still reach the CLI
+$env:NODE_OPTIONS = "$env:NODE_OPTIONS --no-deprecation".Trim()
 
 $installed = @(code --list-extensions)
 $result = Invoke-ProgressSteps -Title 'Installing VS Code extensions' -Items @(

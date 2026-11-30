@@ -80,7 +80,8 @@ Describe 'install scripts follow the selection' {
 
         # A TLS-intercepting proxy signs with a root CA that only the Windows store holds
         $out | Should -Match "(?m)^\`$env:NODE_USE_SYSTEM_CA = '1'\s*$"
-        $out | Should -Match "(?m)^\`$env:NODE_OPTIONS = '--no-deprecation'\s*$"
+        # Appended, so options the user already set are kept
+        $out | Should -Match ([regex]::Escape('$env:NODE_OPTIONS = "$env:NODE_OPTIONS --no-deprecation".Trim()'))
         $out | Should -Not -Match 'NODE_TLS_REJECT_UNAUTHORIZED|ignore-certificate-errors'
     }
 
