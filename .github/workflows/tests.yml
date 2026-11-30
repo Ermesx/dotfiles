@@ -1,0 +1,55 @@
+name: tests
+
+# Static and unit tests on every change, docs-only ones included (the static tests check doc links). They read only
+# the working copy, so they run beside the apply run of ci.yml instead of before it. The repo is public: this
+# workflow uses no secrets and never decrypts anything (docs/testing.md).
+on:
+  pull_request:
+    branches: [develop]
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same PR cancels its run still in progress; pushes to develop all finish, so every merge has
+# its own result
+concurrency:
+  group: tests-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        # Same shell as ci.yml: the built-in `pwsh` with -NoProfile. The runner fills {0} with String.Format, so
+        # literal braces are doubled
+        shell: >-
+          pwsh -NoLogo -NoProfile -NonInteractive -Command
+          "$ErrorActionPreference = 'Stop'; . '{0}'; if ((Test-Path -LiteralPath variable:\LASTEXITCODE)) {{ exit $LASTEXITCODE }}"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Assert no age identity
+        run: if (Test-Path "$HOME/.config/chezmoi/key.txt") { throw 'An age identity exists on the runner' }
+
+      # chezmoi renders the templates under test. No Scoop here: the static tests read Scoop manifests over HTTP and
+      # the unit tests mock `scoop`, so chezmoi comes from its own installer
+      - name: Install chezmoi and Pester
+        run: |
+          iex "&{$(irm 'https://get.chezmoi.io/ps1')} -b '$HOME\bin'"
+          "$HOME\bin" >> $env:GITHUB_PATH
+          Install-Module Pester -MinimumVersion 6.0.0 -Scope CurrentUser -Force -SkipPublisherCheck
+
+      # The static and unit scripts know their own paths and fail on a red test; a new test file or folder needs no
+      # edit here
+      - name: Static tests
+        run: ./tests/run-static-tests.ps1
+
+      - name: Unit tests
+        run: ./tests/run-unit-tests.ps1

@@ -1,12 +1,18 @@
 name: ci
 
-# Static, apply and post-apply tests on a clean Windows. The repo is public: this workflow uses no secrets and never
-# decrypts anything; every target that needs decryption is ignored when CI is set (docs/testing.md).
+# Apply and post-apply tests on a clean Windows; the static and unit tests run beside it in tests.yml. The repo is
+# public: this workflow uses no secrets and never decrypts anything; every target that needs decryption is ignored
+# when CI is set (docs/testing.md).
+#
+# Skipped when a change touches only docs/** or Markdown outside home/: such a change cannot alter what apply
+# installs. Order matters: the last matching pattern wins, so home/** brings back the Markdown that apply deploys.
 on:
   pull_request:
     branches: [develop]
+    paths: ['**', '!docs/**', '!**/*.md', 'home/**']
   push:
     branches: [develop]
+    paths: ['**', '!docs/**', '!**/*.md', 'home/**']
   workflow_dispatch:
 
 permissions:
@@ -50,13 +56,12 @@ jobs:
           scoop install chezmoi
           Install-Module Pester -MinimumVersion 6.0.0 -Scope CurrentUser -Force -SkipPublisherCheck
 
-      # The static and unit scripts know their own paths and fail on a red test; a new test file or folder needs no
-      # edit here
-      - name: Static tests
-        run: ./tests/run-static-tests.ps1
-
-      - name: Unit tests
-        run: ./tests/run-unit-tests.ps1
+      # The full static tests run in tests.yml, in parallel with this job; the no-decryption guard alone (a few
+      # seconds) still stops a bad change here before anything is applied
+      - name: No-decryption guard
+        run: |
+          Import-Module Pester -MinimumVersion 6.0.0
+          Invoke-Pester -Path tests/static/NoDecryptInCi.Tests.ps1 -Output Detailed -CI
 
       # Same path as the VM: install.ps1 on a copy of this checkout. chezmoi init finds a git repo in its source
       # folder and skips the clone, so the PR's commit is applied, not the default branch.

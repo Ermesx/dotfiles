@@ -6,7 +6,7 @@ Three layers, from the most to the least frequent. Design and decisions: [`specs
 |---|---|---|---|---|
 | **Static** | Every template renders; no decryption when `CI` is set; `packages.yaml` schema; every Scoop item exists in its bucket; doc links resolve | Host and CI | Every change | `pwsh tests/run-static-tests.ps1` |
 | **Unit** | Profile modules and admin scripts, with mocks | Host and CI | Every change to them | `pwsh tests/run-unit-tests.ps1` |
-| **CI** (`.github/workflows/ci.yml`) | Static + unit, then a real `chezmoi init --apply` on a clean `windows-latest`, then the post-apply tests | GitHub Actions | PRs to `develop`, pushes to `develop` | Runs by itself; `workflow_dispatch` to rerun |
+| **CI** (`.github/workflows/tests.yml`, `ci.yml`) | `tests.yml`: static + unit. `ci.yml`, in parallel: a real `chezmoi init --apply` on a clean `windows-latest`, then the post-apply tests | GitHub Actions | PRs to `develop`, pushes to `develop`; `ci.yml` not for changes to `docs/**` or Markdown outside `home/` only | Runs by itself; `workflow_dispatch` to rerun |
 | **VM** | `install.ps1` end to end as a **standard user** (no admin), including decryption | Vagrant VM | Before large changes | See *VM* |
 
 ## Static layer
@@ -45,10 +45,20 @@ differs from it and still fails the step.
 
 ## CI
 
-One job on `windows-latest`, no secrets, `contents: read`. Order: assert no identity → Scoop (`irm | iex`; its
-installer allows the elevated runner when `CI` is set) → chezmoi and Pester 6 → static and unit tests → apply with
-`install.ps1` → post-apply tests (`Installed-Apps-Modules.Tests.ps1`, `Profile.Tests.ps1`,
-`GitIdentityApplied.Tests.ps1`) → assert nothing was decrypted. The static step runs first so the no-decryption guard stops a bad change before anything is applied.
+Two workflows on `windows-latest`, running in parallel, no secrets, `contents: read`. Both start by asserting no
+identity.
+
+- `tests.yml`: chezmoi (its own installer, no Scoop: the static tests read Scoop manifests over HTTP and the unit
+  tests mock `scoop`) and Pester 6 → static and unit tests, on every change. Docs-only changes need it too: the
+  static tests check doc links.
+- `ci.yml`: Scoop (`irm | iex`; its installer allows the elevated runner when `CI` is set) → chezmoi and Pester 6 →
+  the no-decryption guard (`NoDecryptInCi.Tests.ps1` alone, a few seconds, so a bad change is stopped
+  before anything is applied even though the full static run is in the other workflow) → apply with `install.ps1` →
+  post-apply tests (`Installed-Apps-Modules.Tests.ps1`, `Profile.Tests.ps1`, `GitIdentityApplied.Tests.ps1`) →
+  assert nothing was decrypted. Its `paths` filter skips it when a change touches only `docs/**` or Markdown files
+  outside `home/` (`home/**` is listed last, so Markdown that apply deploys, such as `home/dot_claude/CLAUDE.md`,
+  still triggers it). `develop` has no required checks, so a skipped run blocks nothing; making `ci` a required
+  check would need a different skip mechanism, as a path-filtered workflow never reports.
 
 Apply works like the VM: the checkout is copied to `~/.local/share/chezmoi`, then `install.ps1` runs. `chezmoi init`
 finds a git repo there and skips the clone, so the PR's commit is applied, not the default branch. Scoop is already
@@ -100,7 +110,7 @@ Tests under `tests/windows/` that check a completed install (`Installed-Apps-Mod
 
 One script per job, all in `tests/`, without parameters. The two host-side ones exit non-zero on a failed test
 (`Invoke-Pester -CI` is built in), so a red test fails the CI step. All work from any current directory. CI runs the
-first two as separate steps; the "Post-apply tests" step lists its own files and does not call `execute-pester.ps1`
+first two as separate steps of `tests.yml`; the "Post-apply tests" step lists its own files and does not call `execute-pester.ps1`
 (a different scope, see below).
 
 | Script | Runs | Where |
