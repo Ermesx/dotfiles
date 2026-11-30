@@ -26,6 +26,23 @@ Traps and rules for the chezmoi source in `home/`. Commands are in the root `AGE
   The `PackageUpdates` module (`Update-Apps`, `Update-Modules`, `Update-DotnetTools`) uses the same module from the
   deployed copy.
 
+## Redirected Documents (OneDrive Known Folder Move)
+
+chezmoi deploys `home/readonly_Documents/` to `~\Documents`, but pwsh reads its profile from
+`[Environment]::GetFolderPath('MyDocuments')`. On a machine where IT enforces OneDrive folder backup, that is
+`~\OneDrive - <org>\Documents`, the user cannot switch it off, and a profile in `~\Documents` is never loaded
+(`$PROFILE` points to a missing file). `run_after_profile-redirect.ps1` closes the gap on every apply: when the two
+folders differ it writes a stub `PowerShell\Microsoft.PowerShell_profile.ps1` into the real Documents. The stub adds
+`~\Documents\PowerShell\Modules` to `PSModulePath` and dot-sources the deployed profile, with `$HOME` resolved when it
+runs, so the file is identical on every machine and harmless once synced by OneDrive.
+
+- The deployed copy stays the one to edit; the stub says so. A stub is recognised by its first-line marker and
+  replaced when outdated; any other file at that path is left alone and reported as a warning.
+- Modules that `02-modules` installs with `Install-Module` go to the real Documents already, which is on
+  `PSModulePath`: only the custom modules need the stub.
+- Do not fix this with a junction or symlink from the OneDrive folder: OneDrive does not sync reparse points reliably.
+- Unit test: `tests/windows/ProfileRedirect/` (`DOTFILES_DOCUMENTS` stands in for the real Documents folder).
+
 ## Templates and scripts
 
 - Pass strings into PowerShell with `| squote`.
