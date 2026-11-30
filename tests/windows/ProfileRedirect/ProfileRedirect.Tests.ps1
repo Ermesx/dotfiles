@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.0.0' }
 
-# Documents redirected (OneDrive Known Folder Move): a stub at the real Documents forwards to the deployed profile.
+# Documents redirected (OneDrive Known Folder Move): a stub at the real Documents dot-sources the deployed profile.
 # The script runs in a child pwsh because it ends with `exit`; DOTFILES_DOCUMENTS stands in for the real Documents.
 Describe 'profile redirect after apply' {
 
@@ -32,39 +32,25 @@ Describe 'profile redirect after apply' {
         Invoke-Redirect (Join-Path $HOME 'Documents') | Should -BeNullOrEmpty
     }
 
-    It 'writes a stub that forwards to the deployed profile and modules' {
+    It 'writes a stub that dot-sources the deployed profile, once' {
         Invoke-Redirect $documents | Should -Match 'Redirecting the PowerShell profile'
-
-        $content = Get-Content -Raw $stub
-        $content | Should -Match 'dotfiles-profile-redirect'
-        $content | Should -Match ([regex]::Escape("Join-Path `$HOME 'Documents\PowerShell'"))
-        $content | Should -Match 'PSModulePath'
-        $content | Should -Match 'Microsoft\.PowerShell_profile\.ps1'
-    }
-
-    It 'loads without errors, also when the deployed profile is missing' {
-        Invoke-Redirect $documents | Out-Null
-        $out = pwsh -NoLogo -NoProfile -Command ". '$stub'" 2>&1
-        $errors = @($out | Where-Object { $_ -is [System.Management.Automation.ErrorRecord] })
-
-        $LASTEXITCODE | Should -Be 0
-        $errors | Should -BeNullOrEmpty -Because ($errors | Out-String)
-    }
-
-    It 'is idempotent' {
-        Invoke-Redirect $documents | Out-Null
-        $first = Get-Content -Raw $stub
+        Get-Content -Raw $stub | Should -Match ([regex]::Escape('"$HOME\Documents\PowerShell\Microsoft.PowerShell_profile.ps1"'))
 
         Invoke-Redirect $documents | Should -BeNullOrEmpty
-        Get-Content -Raw $stub | Should -Be $first
     }
 
-    It 'replaces an outdated stub of its own' {
-        New-Item -ItemType Directory (Split-Path $stub) | Out-Null
-        Set-Content $stub '# dotfiles-profile-redirect: old'
+    It 'forwards to the deployed profile when it exists and stays silent when it does not' {
+        # A fake $HOME keeps the fixture away from the runner's real profile; the stub resolves $HOME when it runs
+        $fakeHome = Join-Path $documents 'home'
+        Invoke-Redirect $documents | Out-Null
+        $load = "Set-Variable HOME '$fakeHome' -Force; . '$stub'; `$global:RedirectProbe"
 
-        Invoke-Redirect $documents | Should -Match 'Redirecting the PowerShell profile'
-        Get-Content -Raw $stub | Should -Not -Match 'old'
+        pwsh -NoLogo -NoProfile -Command $load 2>&1 | Should -BeNullOrEmpty
+
+        $deployed = Join-Path $fakeHome 'Documents\PowerShell\Microsoft.PowerShell_profile.ps1'
+        New-Item -ItemType Directory (Split-Path $deployed) -Force | Out-Null
+        Set-Content $deployed '$global:RedirectProbe = "loaded"'
+        pwsh -NoLogo -NoProfile -Command $load 2>&1 | Should -Be 'loaded'
     }
 
     It 'never overwrites a profile that is not its own' {
