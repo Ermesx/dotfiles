@@ -38,16 +38,12 @@ jobs:
       - name: Assert no age identity
         run: if (Test-Path "$HOME/.config/chezmoi/key.txt") { throw 'An age identity exists on the runner' }
 
-      # chezmoi renders the templates under test; the runner is elevated, which the Scoop installer allows when CI
-      # is set
-      - name: Install Scoop
-        run: |
-          irm https://get.scoop.sh | iex
-          "$HOME\scoop\shims" >> $env:GITHUB_PATH
-
+      # chezmoi renders the templates under test. No Scoop here: the static tests read Scoop manifests over HTTP and
+      # the unit tests mock `scoop`, so chezmoi comes from its own installer
       - name: Install chezmoi and Pester
         run: |
-          scoop install chezmoi
+          iex "&{$(irm 'https://get.chezmoi.io/ps1')} -b '$HOME\bin'"
+          "$HOME\bin" >> $env:GITHUB_PATH
           Install-Module Pester -MinimumVersion 6.0.0 -Scope CurrentUser -Force -SkipPublisherCheck
 
       # The static and unit scripts know their own paths and fail on a red test; a new test file or folder needs no

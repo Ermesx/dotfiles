@@ -45,12 +45,14 @@ differs from it and still fails the step.
 
 ## CI
 
-Two workflows on `windows-latest`, running in parallel, no secrets, `contents: read`. Both start with: assert no
-identity → Scoop (`irm | iex`; its installer allows the elevated runner when `CI` is set) → chezmoi and Pester 6.
+Two workflows on `windows-latest`, running in parallel, no secrets, `contents: read`. Both start by asserting no
+identity.
 
-- `tests.yml`: static and unit tests, on every change. Docs-only changes need it too: the static tests check doc
-  links.
-- `ci.yml`: the no-decryption guard (`NoDecryptInCi.Tests.ps1` alone, a few seconds, so a bad change is stopped
+- `tests.yml`: chezmoi (its own installer, no Scoop: the static tests read Scoop manifests over HTTP and the unit
+  tests mock `scoop`) and Pester 6 → static and unit tests, on every change. Docs-only changes need it too: the
+  static tests check doc links.
+- `ci.yml`: Scoop (`irm | iex`; its installer allows the elevated runner when `CI` is set) → chezmoi and Pester 6 →
+  the no-decryption guard (`NoDecryptInCi.Tests.ps1` alone, a few seconds, so a bad change is stopped
   before anything is applied even though the full static run is in the other workflow) → apply with `install.ps1` →
   post-apply tests (`Installed-Apps-Modules.Tests.ps1`, `Profile.Tests.ps1`, `GitIdentityApplied.Tests.ps1`) →
   assert nothing was decrypted. Its `paths` filter skips it when a change touches only `docs/**` or Markdown files
