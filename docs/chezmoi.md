@@ -26,6 +26,15 @@ Traps and rules for the chezmoi source in `home/`. Commands are in the root `AGE
   The `PackageUpdates` module (`Update-Apps`, `Update-Modules`, `Update-DotnetTools`) uses the same module from the
   deployed copy.
 
+## Redirected Documents (OneDrive Known Folder Move)
+
+pwsh reads its profile from `[Environment]::GetFolderPath('MyDocuments')`, chezmoi deploys to `~\Documents`. Where IT
+enforces OneDrive folder backup the two differ and the deployed profile is never loaded.
+`run_after_profile-redirect.ps1` then writes a one-line stub into the real Documents that dot-sources the deployed
+profile if present; the profile adds its own `Modules` folder to `PSModulePath`, so the stub never changes. Any other
+file at the stub's path is left alone with a warning. No junction or symlink: OneDrive does not sync reparse points
+reliably.
+
 ## Templates and scripts
 
 - Pass strings into PowerShell with `| squote`.

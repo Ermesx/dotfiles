@@ -14,6 +14,12 @@ Import-Module -Name {{ . | squote }}
 {{- end }}
 
 # Import Custom Modules
+# pwsh puts only the real Documents' Modules on PSModulePath; when Documents is redirected (OneDrive Known Folder Move)
+# this profile is dot-sourced from a stub there and its own Modules are missing
+$customModules = Join-Path $PSScriptRoot 'Modules'
+if (($env:PSModulePath -split [IO.Path]::PathSeparator) -notcontains $customModules) {
+    $env:PSModulePath += [IO.Path]::PathSeparator + $customModules
+}
 Import-Module -Name 'Write-Pretty' -Force
 
 # Import all profile files

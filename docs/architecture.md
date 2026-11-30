@@ -26,6 +26,7 @@ need with `chezmoi --source . managed` while planning and keep it in your plan, 
 | One-off machine setup (WSL distro, ssh-agent key, key decryption) | `home/.chezmoiscripts/<os>/` |
 | Setup that needs administrator rights (Developer Mode, WSL platform, ssh-agent service) | `home/dot_config/dotfiles/admin/` (deployed to `~/.config/dotfiles/admin/`, `admin-setup.ps1` runs all); chezmoi never runs it, see [ADR-0003](adr/0003-windows-packages-via-scoop.md). Reminder at the end of apply: `home/.chezmoiscripts/windows/run_after_zz-admin-reminder.ps1.tmpl` (the WSL platform only when a distro or `rancher-desktop` is selected); the user's follow-up: `Complete-UserSetup` in `home/dot_profile/user-setup_profile.ps1.tmpl` |
 | PowerShell shell experience (modules, PSReadLine, fzf, completers, prompt, update checks) | The profile template under `home/readonly_Documents/PowerShell/` and the fragments it dot-sources (general ones in `home/dot_profile/`, per-tool ones in `home/dot_profile/tools/`) |
+| The profile loading when Documents is redirected (OneDrive Known Folder Move) | `home/.chezmoiscripts/windows/run_after_profile-redirect.ps1` writes a forwarding stub into the real Documents; see [chezmoi.md](chezmoi.md) |
 | Per-app configuration (terminal, git, starship, lazygit, bat, yazi, …) | `home/dot_*` for `$HOME`, `home/readonly_AppData/` for `%APPDATA%` / `%LOCALAPPDATA%` |
 | Secrets and identity | `*.age` / `encrypted_*` files and `home/.chezmoi.toml.tmpl` |
 | OS-specific behavior | `.chezmoiignore` files and `.chezmoi.os` branches inside templates |
