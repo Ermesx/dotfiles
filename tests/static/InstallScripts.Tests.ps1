@@ -75,6 +75,16 @@ Describe 'install scripts follow the selection' {
             Should -Be (Get-RenderedScript 'run_onchange_before_04-vscode-extensions.ps1.tmpl' -Data $data -NoCi)
     }
 
+    It 'lets the VS Code CLI trust the Windows certificate store without weakening TLS' {
+        $out = Get-RenderedScript 'run_onchange_before_04-vscode-extensions.ps1.tmpl' -Data @{ profiles = @('shell') }
+
+        # A TLS-intercepting proxy signs with a root CA that only the Windows store holds
+        $out | Should -Match "(?m)^\`$env:NODE_USE_SYSTEM_CA = '1'\s*$"
+        # Appended, so options the user already set are kept
+        $out | Should -Match ([regex]::Escape('$env:NODE_OPTIONS = "$env:NODE_OPTIONS --no-deprecation".Trim()'))
+        $out | Should -Not -Match 'NODE_TLS_REJECT_UNAUTHORIZED|ignore-certificate-errors'
+    }
+
     It 'renders the VS Code extensions script only when there are extensions' {
         # The repo always selects base extensions, so the empty case is checked on the guard itself
         Get-Content -Raw "$root/home/.chezmoiscripts/windows/run_onchange_before_04-vscode-extensions.ps1.tmpl" |
