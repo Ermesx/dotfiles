@@ -23,6 +23,8 @@ program = C:/Windows/System32/OpenSSH/ssh-keygen.exe
 
 [core]
 pager = delta
+fsmonitor = true
+untrackedCache = true
 {{- if eq .chezmoi.os "windows" }}
 sshCommand = C:/Windows/System32/OpenSSH/ssh.exe
 {{- end }}
