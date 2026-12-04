@@ -98,3 +98,6 @@ CLAUDE.local.md
 .claude/agent-memory-local/
 # Git worktrees created by Claude Code sessions
 .claude/worktrees/
+
+# Graphifyy
+graphify-out/

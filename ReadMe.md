@@ -136,6 +136,7 @@ Things that bite:
 | JetBrains Rider (extras/rider)                             | apps       | App          | .NET IDE                              |
 | Google Chrome (extras/googlechrome)                        | apps       | App          | Web browser                           |
 | Postman (extras/postman)                                   | apps       | App          | API client                            |
+| NuGet Package Explorer (extras/nuget-package-explorer)     | apps       | App          | Explore and manage NuGet packages     |
 | Vagrant (vagrant)                                          | apps       | App          | VM environments for testing           |
 | Claude Code (claude-code)                                  | ai         | App          | AI coding assistant CLI               |
 | anthropic.claude-code                                      | ai         | VS Code      | Claude Code inside VS Code            |

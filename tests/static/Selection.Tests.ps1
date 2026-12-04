@@ -152,8 +152,8 @@ Describe 'selection at init' {
         $result = Invoke-InitTemplate -Existing $existing -Flags '--prompt', '--promptDefaults'
 
         $result.ExitCode | Should -Be 0
-        # stored (rider) + not offered before (postman, vagrant); googlechrome was offered and left off
-        $result.Output | Should -Match '(?s)\[data\.picks\]\s+apps = \["rider", ?"postman", ?"vagrant"\]'
+        # stored (rider) + not offered before; googlechrome was offered and left off
+        $result.Output | Should -Match '(?s)\[data\.picks\]\s+apps = \["rider", ?"postman", ?"nuget-package-explorer", ?"vagrant"\]'
     }
 
     It 'keeps an empty stored selection with --promptDefaults' {

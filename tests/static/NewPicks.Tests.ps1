@@ -23,7 +23,7 @@ Describe 'new picks notice' {
         Get-Notice @{
             profiles = @('apps', 'ai')
             picks    = @{ apps = @('rider'); ai = @() }
-            offered  = @{ apps = @('rider', 'googlechrome', 'postman', 'vagrant'); ai = @('claude-code', 'anthropic.claude-code') }
+            offered  = @{ apps = @('rider', 'googlechrome', 'postman', 'nuget-package-explorer', 'vagrant'); ai = @('claude-code', 'anthropic.claude-code') }
         } | Should -Match '^\s*$'
     }
 
@@ -31,7 +31,7 @@ Describe 'new picks notice' {
         $out = Get-Notice @{
             profiles = @('apps', 'ai')
             picks    = @{ apps = @('rider'); ai = @('claude-code') }
-            offered  = @{ apps = @('rider', 'googlechrome', 'postman'); ai = @() }
+            offered  = @{ apps = @('rider', 'googlechrome', 'postman', 'nuget-package-explorer'); ai = @() }
         }
 
         $out | Should -Match '► New items to choose from \(not installed\):'

@@ -98,6 +98,7 @@ packages:
           - extras/rider
           - extras/googlechrome
           - extras/postman
+          - extras/nuget-package-explorer
           - vagrant
       ai:
         pick: true

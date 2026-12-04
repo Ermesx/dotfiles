@@ -104,7 +104,7 @@ Describe 'packages view' {
         $view = Get-PackagesView -Source $root -Data @{
             profiles = @('apps')
             picks    = @{ apps = @('rider') }
-            offered  = @{ apps = @('rider', 'googlechrome', 'postman', 'vscode') }
+            offered  = @{ apps = @('rider', 'googlechrome', 'postman', 'nuget-package-explorer', 'vscode') }
         }
         $view.pending.apps | Should -Be @('vagrant')
 
