@@ -79,6 +79,7 @@ packages:
           - nodejs
           - python
           - uv
+          - extras/mkcert
         modules: [powershell-yaml, Pester]
         wsl: Ubuntu-24.04
         vscode_extensions:

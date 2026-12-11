@@ -112,6 +112,7 @@ Things that bite:
 | Node.js (nodejs)                                           | sdk        | App          | JavaScript runtime                    |
 | Python (python)                                            | sdk        | App          | Python runtime                        |
 | uv (uv)                                                    | sdk        | App          | Python package manager                |
+| mkcert (extras/mkcert)                                     | sdk        | App          | Locally trusted dev certificates      |
 | powershell-yaml                                            | sdk        | Module       | YAML parsing for PowerShell           |
 | Pester                                                     | sdk        | Module       | PowerShell testing framework          |
 | dotnet-ef (dotnet-ef)                                      | sdk        | Tool         | EF Core migrations CLI                |
