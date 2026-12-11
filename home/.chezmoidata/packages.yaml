@@ -58,6 +58,7 @@ packages:
           - starship
           - zoxide
           - yazi
+          - extras/scoop-completion
           # fzf
           - fzf
           - fd
