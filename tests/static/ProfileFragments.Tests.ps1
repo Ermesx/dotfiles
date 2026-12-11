@@ -40,6 +40,7 @@ Describe 'profile template' {
         Get-SourcedFragment $rendered | Should -Contain 'delta.ps1'
         Get-SourcedFragment $rendered | Should -Not -Contain 'bat.ps1'
         Get-SourcedFragment $rendered | Should -Not -Contain 'PSfzf.ps1'
+        Get-SourcedFragment $rendered | Should -Not -Contain 'scoop-completion.ps1'
         Get-SourcedFragment $rendered | Should -Not -Contain 'zz-starship.ps1'
     }
 

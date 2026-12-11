@@ -92,6 +92,7 @@ Things that bite:
 | Starship (starship)                                        | shell      | App          | Cross-shell prompt                    |
 | zoxide (zoxide)                                            | shell      | App          | Smart directory navigation            |
 | yazi (yazi)                                                | shell      | App          | TUI file manager                      |
+| scoop-completion (extras/scoop-completion)                 | shell      | App          | Scoop command completion              |
 | fzf (fzf)                                                  | shell      | App          | Fuzzy finder                          |
 | fd (fd)                                                    | shell      | App          | Fast file search                      |
 | ripgrep (ripgrep)                                          | shell      | App          | Fast text search                      |
