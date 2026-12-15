@@ -36,9 +36,12 @@ function Invoke-ChezmoiCi {
     if ($Data) { $chezmoiArgs += @('--override-data', (ConvertTo-Json $Data -Depth 5 -Compress)) }
     $chezmoiArgs += $Arguments
     $previous = $env:CI
+    $previousEncoding = [Console]::OutputEncoding
     try {
         # GitHub sets CI for the whole job, so "without CI" has to remove it, not just leave it alone
         if ($NoCi) { Remove-Item Env:CI -ErrorAction SilentlyContinue } else { $env:CI = 'true' }
+        # chezmoi writes UTF-8; decoding it with the console's OEM code page (e.g. 852) garbles non-ASCII output
+        [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
         $all = if ($PSBoundParameters.ContainsKey('InputText')) {
             $InputText | & chezmoi @chezmoiArgs 2>&1
@@ -48,6 +51,7 @@ function Invoke-ChezmoiCi {
         $exitCode = $LASTEXITCODE
     } finally {
         $env:CI = $previous
+        [Console]::OutputEncoding = $previousEncoding
     }
 
     $isError = { $_ -is [System.Management.Automation.ErrorRecord] }

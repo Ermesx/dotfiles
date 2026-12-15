@@ -3,11 +3,13 @@
 --reverse
 --border="rounded"
 
---info="inline-right"
+--info="right"
 --pointer="=>"
+--highlight-line
 --prompt="Search ❯ "
 
 --preview="bat --style=numbers,changes {}"
+--preview-border="rounded"
 
 --header-border="bottom"
 
@@ -18,4 +20,3 @@
 --color="header-border:#6699cc,header-label:#99ccff"
 --color=hl:#5f87af,hl+:#5fd7ff,info:#b6af5b,marker:#87ff00
 --color=prompt:green,spinner:#af5fff,pointer:#5fd7ff,header:#87afaf
-
