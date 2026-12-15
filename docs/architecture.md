@@ -20,7 +20,7 @@ need with `chezmoi --source . managed` while planning and keep it in your plan, 
 
 | Capability | Start from |
 |---|---|
-| Declarative install of apps, PowerShell modules, .NET tools, yazi plugins, VS Code extensions, WSL distro | `home/.chezmoidata/packages.yaml`, then its consumers (grep for `packages.tmpl`) |
+| Declarative install of apps, PowerShell modules, .NET tools, uv tools, yazi plugins, VS Code extensions, WSL distro | `home/.chezmoidata/packages.yaml`, then its consumers (grep for `packages.tmpl`) |
 | Which profiles and items are installed on this machine | The view `home/.chezmoitemplates/packages.tmpl` over the selection stored by `home/.chezmoi.toml.tmpl`; new items are announced by `run_after_zz-new-picks.ps1.tmpl`; see [packages.md](packages.md) |
 | Applying that state on Windows | The numbered scripts `01-scoop`, `02-modules`, `03-dotnet-tools`, `04-vscode-extensions`, `05-uv-tools` (then `user-settings` after them) in `home/.chezmoiscripts/windows/`; the five numbered scripts report through the shared `StepProgress` module, see [chezmoi.md](chezmoi.md) |
 | One-off machine setup (WSL distro, ssh-agent key, key decryption) | `home/.chezmoiscripts/<os>/` |
