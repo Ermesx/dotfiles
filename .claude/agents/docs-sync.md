@@ -42,12 +42,12 @@ alignment style: pad cells to the widest cell in the column).
 - **Rows:** one per item in every method under `packages.global.profiles.*` and `packages.windows.profiles.*`. A
   method holds a list, except `wsl`, which is a single distro name (one row). The `pick` key of a profile is not a
   method: skip it. `packages.linux` is out of scope.
-- **Install Type:** by method: `scoop` is `App`, `modules` is `Module`, `dotnet_tools` is `Tool`, `yazi_plugins` is
+- **Install Type:** by method: `scoop` is `App`, `modules` is `Module`, `dotnet_tools` is `Tool`, `uv_tools` is `uv tool`, `yazi_plugins` is
   `Yazi plugin`, `vscode_extensions` is `VS Code`, `wsl` is `WSL distro`.
 - **Profile:** the name of the profile that holds the item (`base`, `shell`, `sdk`, `containers`, `apps`, `ai`). A
   profile name outside this list is **reported** and its items are left out; do not guess a profile.
 - **Order:** by profile (`base`, `shell`, `sdk`, `containers`, `apps`, `ai`), then by method (`scoop`, `modules`,
-  `dotnet_tools`, `yazi_plugins`, `vscode_extensions`, `wsl`), then by YAML order. `global` and `windows` items of one profile are interleaved by this
+  `dotnet_tools`, `uv_tools`, `yazi_plugins`, `vscode_extensions`, `wsl`), then by YAML order. `global` and `windows` items of one profile are interleaved by this
   rule, not grouped by platform.
 - **Name and Purpose:** ids are Scoop entries (`[bucket/]app`). If the id already has a row (match by the id in
   parentheses in Name, or by the exact Name for ids without one), copy its Name and Purpose cells **verbatim**. For

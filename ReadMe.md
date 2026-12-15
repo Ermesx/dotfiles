@@ -127,6 +127,7 @@ Things that bite:
 | dotnet-dump (dotnet-dump)                                  | sdk        | Tool         | Dump process analysis                 |
 | dotnet-stack (dotnet-stack)                                | sdk        | Tool         | Managed stack trace tool              |
 | refitter                                                   | sdk        | Tool         | Refit client generator from OpenAPI   |
+| graphifyy[office]                                          | sdk        | uv tool      | Codebase knowledge graph builder      |
 | ms-dotnettools.csdevkit                                    | sdk        | VS Code      | C# Dev Kit for .NET development       |
 | ms-python.python                                           | sdk        | VS Code      | Python language support               |
 | Ubuntu-24.04                                               | sdk        | WSL distro   | Linux distro for WSL                  |
@@ -141,6 +142,7 @@ Things that bite:
 | NuGet Package Explorer (extras/nuget-package-explorer)     | apps       | App          | Explore and manage NuGet packages     |
 | Vagrant (vagrant)                                          | apps       | App          | VM environments for testing           |
 | Claude Code (claude-code)                                  | ai         | App          | AI coding assistant CLI               |
+| Plannotator (plannotator)                                  | ai         | App          | Visual review of AI plans             |
 | anthropic.claude-code                                      | ai         | VS Code      | Claude Code inside VS Code            |
 <!-- END:packages -->
 

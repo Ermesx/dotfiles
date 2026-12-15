@@ -15,7 +15,7 @@ Traps and rules for the chezmoi source in `home/`. Commands are in the root `AGE
   one script to the next. Apps that Scoop exposes through shims (`bin` in the manifest) work at once, because
   `~/scoop/shims` is on `PATH` since `install.ps1`. A script that calls an app which adds its own `PATH` entry or
   variables (`env_add_path`, `env_set`) reads them back from the user registry first; today
-  `03-dotnet-tools` does this for `dotnet-sdk` and `04-vscode-extensions` for `vscode`.
+  `03-dotnet-tools` does this for `dotnet-sdk`, `04-vscode-extensions` for `vscode` and `05-uv-tools` for `uv`.
 - The Windows install scripts report through the `StepProgress` module
   (`home/readonly_Documents/PowerShell/Modules/StepProgress/`): one live line locally, one line per item when
   `CI=true`, tool output only for an item that failed, and an item that is already installed is counted, not listed.
