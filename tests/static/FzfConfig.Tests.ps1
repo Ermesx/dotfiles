@@ -18,7 +18,8 @@ Describe 'fzf options' {
     It 'has no --style or comment in <_>' -ForEach 'fzf-ctrlt-opts', 'fzf-ctrlr-opts', 'fzf-altc-opts', 'fzf-zi-opts' {
         $lines = Get-Content (Join-Path $fzfDir $_)
 
-        $lines | Should -Not -Match '^\s*--style'
+        # Several options may share a line (zi does), so --style counts anywhere it starts an option
+        $lines | Should -Not -Match '(^|\s)--style\b'
         $lines | Should -Not -Match '^\s*#'
     }
 
@@ -52,9 +53,20 @@ Describe 'fzf environment' {
         $profileText | Should -Not -Match '\$env:FZF_DEFAULT_OPTS\s*='
     }
 
-    It 'sets the defaults file only if it exists' {
-        $profileText | Should -Match 'if \(Test-Path[^)]*\)\s*\{\s*\$env:FZF_DEFAULT_OPTS_FILE\s*='
-        ([regex]::Matches($profileText, '\$env:FZF_DEFAULT_OPTS_FILE\s*=')).Count | Should -Be 1
+    # fzf exits 2 on every call when the file is missing; a stale value can come from an earlier load or a parent process
+    It 'points fzf at the defaults file only while it exists' {
+        function Get-OptsFile([string]$UserHome) {
+            pwsh -NoLogo -NoProfile -Command "Set-Variable HOME '$UserHome' -Force -Scope Global
+                `$env:FZF_DEFAULT_OPTS_FILE = 'C:\stale\fzf-default-opts'
+                . '$envProfile'
+                `$env:FZF_DEFAULT_OPTS_FILE"
+        }
+        $withoutFile = New-Item -ItemType Directory (Join-Path $TestDrive 'without')
+        $withFile = New-Item -ItemType Directory (Join-Path $TestDrive 'with')
+        $optsFile = New-Item -ItemType File (Join-Path $withFile '.config\fzf\fzf-default-opts') -Force
+
+        Get-OptsFile $withoutFile | Should -BeNullOrEmpty
+        Get-OptsFile $withFile | Should -Be $optsFile.FullName
     }
 
     It 'gives fzf its own file.exe variable' {

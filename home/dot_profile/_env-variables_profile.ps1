@@ -27,9 +27,9 @@ $env:RIPGREP_CONFIG_PATH = Join-Path $HOME ".config\.rgrc"
 
 # Initialize the fzf config env variables
 # fzf reads the shared options file itself, so zoxide gets them too although it overwrites FZF_DEFAULT_OPTS;
-# a missing file would make every fzf call fail
+# a missing file would make every fzf call fail, so a value left by an earlier load or a parent process is cleared
 $fzfDefaultOpts = Join-Path $HOME '.config\fzf\fzf-default-opts'
-if (Test-Path $fzfDefaultOpts) { $env:FZF_DEFAULT_OPTS_FILE = $fzfDefaultOpts }
+$env:FZF_DEFAULT_OPTS_FILE = if (Test-Path $fzfDefaultOpts) { $fzfDefaultOpts } else { $null }
 $env:FZF_FILE_EXE = $fileExe
 $env:FZF_CTRL_T_OPTS = Get-FlatContent ".config\fzf\fzf-ctrlt-opts"
 $env:FZF_CTRL_R_OPTS = Get-FlatContent ".config\fzf\fzf-ctrlr-opts"
