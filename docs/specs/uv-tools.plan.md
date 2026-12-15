@@ -13,6 +13,10 @@ in the `ai` pick profile.
 
 **Spec:** issue [#79](https://github.com/Ermesx/dotfiles/issues/79) (body updated 2026-12-15; no separate spec file).
 
+> **Revised in review (PR #96):** `graphifyy[office]` is a pick of the `ai` profile (`global.profiles.ai`,
+> `pick: true`) and `uv` moved from `sdk` to `base`, so a uv tool in any profile has it. The `sdk` placement in the
+> tasks below is the original plan; tests and docs follow the revision.
+
 ## Global Constraints
 
 - Branch `feat/79-uv-tools` off `develop` `d5d5e7d`, worktree `.claude/worktrees/feat+79-uv-tools`. Conventional
