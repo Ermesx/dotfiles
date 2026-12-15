@@ -11,6 +11,8 @@ Describe 'After installing dotfiles' {
         $modules = @($view.modules | Where-Object { $_ })
         $tools = @($view.dotnet_tools | Where-Object { $_ })
         $extensions = @($view.vscode_extensions | Where-Object { $_ })
+        # uv tool list prints the package name without its extras
+        $uvTools = @($view.uv_tools | Where-Object { $_ } | ForEach-Object { ($_ -split '\[')[0] })
     }
 
     BeforeAll {
@@ -18,6 +20,7 @@ Describe 'After installing dotfiles' {
         $installedModules = @(Get-InstalledModule -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
         $installedTools = @(try { dotnet tool list -g | Select-Object -Skip 2 | ForEach-Object { ($_ -split '\s+')[0] } } catch { })
         $installedExtensions = @(try { code --list-extensions } catch { })
+        $installedUvTools = @(try { uv tool list | Where-Object { $_ -match '^(\S+) v\d' } | ForEach-Object { $Matches[1] } } catch { })
     }
 
     Context 'Apps' {
@@ -41,6 +44,12 @@ Describe 'After installing dotfiles' {
     Context 'VS Code extensions' {
         It 'should have installed <_>' -ForEach $extensions {
             $installedExtensions | Should -Contain $_
+        }
+    }
+
+    Context 'uv tools' {
+        It 'should have installed <_>' -ForEach $uvTools {
+            $installedUvTools | Should -Contain $_
         }
     }
 }
