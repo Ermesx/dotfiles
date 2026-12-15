@@ -47,6 +47,18 @@ Describe 'Ctrl+r history preview' {
         Invoke-Preview "$line /all" | Should -Be $probe
     }
 
+    # A window app ignores --help and just opens. The probe is whoami marked as a window app in its PE header
+    # (Subsystem 2), so it opens no window; PowerShell does not wait for a window app, so it would print nothing.
+    It 'does not run a window app found on PATH by name, shows where it is' {
+        $windowApp = Join-Path $probeDir 'windowapp.exe'
+        $bytes = [IO.File]::ReadAllBytes($probe)
+        $subsystemOffset = [BitConverter]::ToInt32($bytes, 0x3C) + 0x5C
+        $bytes[$subsystemOffset] = 2
+        [IO.File]::WriteAllBytes($windowApp, $bytes)
+
+        Invoke-Preview 'windowapp .' | Should -Be $windowApp
+    }
+
     It 'does not evaluate an expression' {
         # No spaces, so the whole expression is the entry's first word
         $out = Invoke-Preview "`$(ni('ran.txt'))"
