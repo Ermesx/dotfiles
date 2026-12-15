@@ -39,7 +39,7 @@
   add another bucket only on purpose.
 - Every module under `modules` is imported in every PowerShell session. Add only modules that are cheap to
   import.
-- A `uv_tools` item lives in `sdk`, where `uv` is. Presence is checked by package name, because `uv tool list`
+- `uv` is in `base`, so a `uv_tools` item can sit in any profile (`graphifyy` is a pick of `ai`). Presence is checked by package name, because `uv tool list`
   does not print the extras by default (`--show-extras` does): adding an extra to a tool that is already installed needs
   `uv tool install --force '<pkg>[<extra>]'` by hand. Updating is `uv tool upgrade --all`, not chezmoi's job.
 - Linux content is data only; no Linux script reads it yet (#12).
@@ -53,9 +53,9 @@ YAML, names and purposes are kept from the existing rows. Do not edit the table 
 
 | Profile | What belongs there |
 |---|---|
-| `base` | What every machine needs: PowerShell, git, chezmoi, archiver, terminal, font, basic utilities |
+| `base` | What every machine needs: PowerShell, git, chezmoi, archiver, terminal, font, basic utilities, `uv` |
 | `shell` | Shell experience: prompt, navigation, fuzzy finding and search tools, git helpers, shell modules, file manager |
-| `sdk` | Development runtimes and tooling: .NET, Node.js, Python, WSL distro, .NET global tools, uv tools |
+| `sdk` | Development runtimes and tooling: .NET, Node.js, Python, WSL distro, .NET global tools |
 | `containers` | Container engine and tools: Rancher Desktop (also the only docker CLI, see ADR-0004), lazydocker |
 | `apps` | Optional GUI applications: editors and IDEs, browsers, API clients, VM tooling |
 | `ai` | AI coding assistants and their CLIs |

@@ -83,6 +83,7 @@ Things that bite:
 | delta (delta)                                              | base       | App          | Syntax-highlighted diffs              |
 | less (less)                                                | base       | App          | Pager utility                         |
 | jq (jq)                                                    | base       | App          | JSON processor                        |
+| uv (uv)                                                    | base       | App          | Python package manager                |
 | ms-vscode.powershell                                       | base       | VS Code      | PowerShell language support           |
 | ms-vscode-remote.remote-wsl                                | base       | VS Code      | Open folders inside WSL               |
 | davidanson.vscode-markdownlint                             | base       | VS Code      | Markdown linting                      |
@@ -111,7 +112,6 @@ Things that bite:
 | dotnet-core-uninstall (dotnet-core-uninstall)              | sdk        | App          | Remove old .NET SDKs and runtimes     |
 | Node.js (nodejs)                                           | sdk        | App          | JavaScript runtime                    |
 | Python (python)                                            | sdk        | App          | Python runtime                        |
-| uv (uv)                                                    | sdk        | App          | Python package manager                |
 | mkcert (extras/mkcert)                                     | sdk        | App          | Locally trusted dev certificates      |
 | powershell-yaml                                            | sdk        | Module       | YAML parsing for PowerShell           |
 | Pester                                                     | sdk        | Module       | PowerShell testing framework          |
@@ -127,7 +127,6 @@ Things that bite:
 | dotnet-dump (dotnet-dump)                                  | sdk        | Tool         | Dump process analysis                 |
 | dotnet-stack (dotnet-stack)                                | sdk        | Tool         | Managed stack trace tool              |
 | refitter                                                   | sdk        | Tool         | Refit client generator from OpenAPI   |
-| graphifyy[office]                                          | sdk        | uv tool      | Codebase knowledge graph builder      |
 | ms-dotnettools.csdevkit                                    | sdk        | VS Code      | C# Dev Kit for .NET development       |
 | ms-python.python                                           | sdk        | VS Code      | Python language support               |
 | Ubuntu-24.04                                               | sdk        | WSL distro   | Linux distro for WSL                  |
@@ -143,6 +142,7 @@ Things that bite:
 | Vagrant (vagrant)                                          | apps       | App          | VM environments for testing           |
 | Claude Code (claude-code)                                  | ai         | App          | AI coding assistant CLI               |
 | Plannotator (plannotator)                                  | ai         | App          | Visual review of AI plans             |
+| graphifyy[office]                                          | ai         | uv tool      | Codebase knowledge graph builder      |
 | anthropic.claude-code                                      | ai         | VS Code      | Claude Code inside VS Code            |
 <!-- END:packages -->
 

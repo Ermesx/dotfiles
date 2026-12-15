@@ -40,9 +40,16 @@ Describe 'packages view' {
         $shell.dotnet_tools | Should -BeNullOrEmpty
     }
 
-    It 'lists uv tools with their extras only with sdk' {
-        (Get-PackagesView -Source $root -Data @{ profiles = @('sdk') }).uv_tools | Should -Contain 'graphifyy[office]'
-        (Get-PackagesView -Source $root -Data @{ profiles = @('shell') }).uv_tools | Should -BeNullOrEmpty
+    It 'lists uv tools with their extras only when picked in ai' {
+        (Get-PackagesView -Source $root -Data @{ profiles = @('ai'); picks = @{ ai = @('graphifyy[office]') } }).uv_tools |
+            Should -Contain 'graphifyy[office]'
+        (Get-PackagesView -Source $root -Data @{ profiles = @('ai'); picks = @{ ai = @('claude-code') } }).uv_tools |
+            Should -BeNullOrEmpty
+        (Get-PackagesView -Source $root -Data @{ profiles = @('sdk') }).uv_tools | Should -BeNullOrEmpty
+    }
+
+    It 'has uv in base for the uv tools of any profile' {
+        (Get-PackagesView -Source $root -Data @{ profiles = @('shell') }).scoop | Should -Contain 'uv'
     }
 
     It 'puts extensions in the profile of their tool' {

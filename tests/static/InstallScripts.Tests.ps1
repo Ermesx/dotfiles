@@ -13,6 +13,10 @@ BeforeAll {
 
 Describe 'install scripts follow the selection' {
 
+    BeforeAll {
+        $graphify = @{ profiles = @('ai'); picks = @{ ai = @('graphifyy[office]') } }
+    }
+
     It 'installs base and shell only' {
         $out = Get-RenderedScript 'run_onchange_before_01-scoop.ps1.tmpl' -Data @{ profiles = @('shell') }
 
@@ -76,9 +80,9 @@ Describe 'install scripts follow the selection' {
     }
 
     It 'installs the uv tools of the selection' {
-        (Get-RenderedScript 'run_onchange_before_05-uv-tools.ps1.tmpl' -Data @{ profiles = @('shell') }) | Should -Match '^\s*$'
+        (Get-RenderedScript 'run_onchange_before_05-uv-tools.ps1.tmpl' -Data @{ profiles = @('sdk') }) | Should -Match '^\s*$'
 
-        $out = Get-RenderedScript 'run_onchange_before_05-uv-tools.ps1.tmpl' -Data @{ profiles = @('sdk') }
+        $out = Get-RenderedScript 'run_onchange_before_05-uv-tools.ps1.tmpl' -Data $graphify
         $out | Should -Match "(?m)^\s*'graphifyy\[office\]'\s*$"
         $out | Should -Match 'uv tool install \$tool'
         $out | Should -Not -Match '--force'
@@ -89,7 +93,7 @@ Describe 'install scripts follow the selection' {
     }
 
     It 'reads the uv environment from the user registry' {
-        $out = Get-RenderedScript 'run_onchange_before_05-uv-tools.ps1.tmpl' -Data @{ profiles = @('sdk') }
+        $out = Get-RenderedScript 'run_onchange_before_05-uv-tools.ps1.tmpl' -Data $graphify
 
         $out | Should -Match "GetEnvironmentVariable\('PATH', 'User'\)"
         foreach ($name in 'UV_CACHE_DIR', 'UV_PYTHON_BIN_DIR', 'UV_PYTHON_INSTALL_DIR', 'UV_TOOL_BIN_DIR', 'UV_TOOL_DIR') {
@@ -100,10 +104,8 @@ Describe 'install scripts follow the selection' {
     }
 
     It 'ignores CI for the uv tools' {
-        $data = @{ profiles = @('sdk') }
-
-        Get-RenderedScript 'run_onchange_before_05-uv-tools.ps1.tmpl' -Data $data |
-            Should -Be (Get-RenderedScript 'run_onchange_before_05-uv-tools.ps1.tmpl' -Data $data -NoCi)
+        Get-RenderedScript 'run_onchange_before_05-uv-tools.ps1.tmpl' -Data $graphify |
+            Should -Be (Get-RenderedScript 'run_onchange_before_05-uv-tools.ps1.tmpl' -Data $graphify -NoCi)
     }
 
     It 'lets the VS Code CLI trust the Windows certificate store without weakening TLS' {

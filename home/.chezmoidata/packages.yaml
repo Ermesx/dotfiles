@@ -26,6 +26,8 @@ packages:
           - dotnet-dump
           - dotnet-stack
           - refitter
+      ai:
+        pick: true
         uv_tools:
           # office: graphify also reads .xlsx
           - graphifyy[office]
@@ -48,6 +50,8 @@ packages:
           - delta
           - less
           - jq
+          # installs the uv_tools of any profile
+          - uv
         vscode_extensions:
           - ms-vscode.powershell
           - ms-vscode-remote.remote-wsl
@@ -81,7 +85,6 @@ packages:
           - dotnet-core-uninstall
           - nodejs
           - python
-          - uv
           - extras/mkcert
         modules: [powershell-yaml, Pester]
         wsl: Ubuntu-24.04
