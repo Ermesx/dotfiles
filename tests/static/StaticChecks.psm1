@@ -173,7 +173,7 @@ function Get-PackagesView {
 
 # Methods each platform may use (header of home/.chezmoidata/packages.yaml)
 $script:AllowedMethods = @{
-    global  = @('dotnet_tools', 'yazi_plugins')
+    global  = @('dotnet_tools', 'yazi_plugins', 'uv_tools')
     windows = @('scoop', 'modules', 'wsl', 'vscode_extensions')
     linux   = @('brew', 'zsh_plugins')
 }

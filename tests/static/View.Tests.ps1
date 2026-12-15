@@ -40,6 +40,11 @@ Describe 'packages view' {
         $shell.dotnet_tools | Should -BeNullOrEmpty
     }
 
+    It 'lists uv tools with their extras only with sdk' {
+        (Get-PackagesView -Source $root -Data @{ profiles = @('sdk') }).uv_tools | Should -Contain 'graphifyy[office]'
+        (Get-PackagesView -Source $root -Data @{ profiles = @('shell') }).uv_tools | Should -BeNullOrEmpty
+    }
+
     It 'puts extensions in the profile of their tool' {
         (Get-PackagesView -Source $root -Data @{ profiles = @('sdk') }).vscode_extensions |
             Should -Contain 'ms-dotnettools.csdevkit'
@@ -86,6 +91,12 @@ Describe 'packages view' {
         $full.tools | Should -Contain 'PSfzf'
         $full.tools | Should -Contain 'dotnet-ef'
         $full.tools | Should -Not -Contain 'extras/vscode'
+    }
+
+    It 'strips extras in tools' {
+        $full.tools | Should -Contain 'graphifyy'
+        $full.tools | Should -Not -Contain 'graphifyy[office]'
+        $full.tools | Should -Contain 'plannotator'
     }
 
     It 'has no WSL distro without sdk' {
