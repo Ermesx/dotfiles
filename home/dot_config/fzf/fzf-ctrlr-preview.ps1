@@ -2,32 +2,32 @@
 # must never run the entry itself.
 param([string] $Line)
 
-$cmd = (($Line -replace "`r?`n", '').TrimStart() -split '\s+')[0]
-if ( [string]::IsNullOrWhiteSpace($cmd)) {
+$commandName = (($Line -replace "`r?`n", '').TrimStart() -split '\s+')[0]
+if ( [string]::IsNullOrWhiteSpace($commandName)) {
     return
 }
 
 # An environment variable shows its value; any other expression is code and is not evaluated
-if ($cmd -match '^\$env:(\w+)$') {
+if ($commandName -match '^\$env:(\w+)$') {
     return [Environment]::GetEnvironmentVariable($Matches[1])
 }
-if ($cmd.StartsWith('$')) {
+if ($commandName.StartsWith('$')) {
     return
 }
 
-$g = Get-Command -Name $cmd -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $g) {
+$command = Get-Command -Name $commandName -ErrorAction SilentlyContinue | Select-Object -First 1
+if (-not $command) {
     return
 }
 
-if ($g.CommandType -ne 'Application') {
-    Get-Help $cmd -ErrorAction SilentlyContinue | bat -l man --style=plain | Out-String
+if ($command.CommandType -ne 'Application') {
+    Get-Help $commandName -ErrorAction SilentlyContinue | bat -l man --style=plain | Out-String
 }
-# Only an .exe found on PATH by its bare name is started with --help: batch files and programs given by path
-# often ignore --help and would just run
-elseif ($g.Extension -eq '.exe' -and $cmd -notmatch '[\\/]') {
-    & $g.Source --help 2>&1 | bat -l man --style=plain | Out-String
+# Only an .exe found on PATH by its bare name is started with --help: batch files, paths (also drive-relative such as
+# C:tool.exe) and wildcards resolve to programs that may ignore --help and just run
+elseif ($command.Extension -eq '.exe' -and $commandName -match '^[\w.-]+$') {
+    & $command.Source --help 2>&1 | bat -l man --style=plain | Out-String
 }
 else {
-    $g.Source
+    $command.Source
 }

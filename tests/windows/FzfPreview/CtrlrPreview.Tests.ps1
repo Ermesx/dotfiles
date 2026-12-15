@@ -1,69 +1,73 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.0.0' }
 
 # The Ctrl+r preview runs on every cursor move over history: it may show help, but must never run the entry itself.
-# It runs in a child pwsh, as fzf starts it; a temp folder on PATH holds the probes.
+# It runs in a child pwsh, as fzf starts it, from a temp folder that is also on PATH and holds the probes. Entries name
+# the probes relative to that folder, so a space in the temp path cannot split them.
 Describe 'Ctrl+r history preview' {
 
     BeforeAll {
         $script = (Resolve-Path "$PSScriptRoot/../../../home/dot_config/fzf/fzf-ctrlr-preview.ps1").Path
 
         function Invoke-Preview([string]$Line) {
-            pwsh -NoLogo -NoProfile -File $script -Line $Line *>&1 | Out-String
+            Push-Location $probeDir
+            try { (pwsh -NoLogo -NoProfile -File $script -Line $Line *>&1 | Out-String).Trim() }
+            finally { Pop-Location }
         }
     }
 
     BeforeEach {
-        $dir = Join-Path ([IO.Path]::GetTempPath()) "ctrlr-$([guid]::NewGuid())"
-        New-Item -ItemType Directory $dir | Out-Null
-        $marker = Join-Path $dir 'ran.txt'
+        $probeDir = Join-Path ([IO.Path]::GetTempPath()) "ctrlr-$([guid]::NewGuid())"
+        New-Item -ItemType Directory $probeDir | Out-Null
+        $marker = Join-Path $probeDir 'ran.txt'
         # A batch file ignores --help: if the preview starts it, it leaves the marker
-        Set-Content (Join-Path $dir 'deploy.cmd') "@echo ran> `"$marker`""
-        Copy-Item (Join-Path $env:SystemRoot 'System32\whoami.exe') (Join-Path $dir 'probe.exe')
+        $batchFile = Join-Path $probeDir 'deploy.cmd'
+        Set-Content $batchFile '@echo ran> ran.txt'
+        # Started with --help, whoami prints an error, so any output other than its path means it ran
+        $probe = Join-Path $probeDir 'probe.exe'
+        Copy-Item (Join-Path $env:SystemRoot 'System32\whoami.exe') $probe
         $oldPath = $env:PATH
-        $env:PATH = "$dir;$env:PATH"
+        $env:PATH = "$probeDir;$env:PATH"
     }
 
     AfterEach {
         $env:PATH = $oldPath
-        Remove-Item $dir -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item $probeDir -Recurse -Force -ErrorAction SilentlyContinue
     }
 
     It 'does not run a batch file, shows where it is' {
         $out = Invoke-Preview 'deploy.cmd --force'
 
         $marker | Should -Not -Exist
-        $out | Should -Match ([regex]::Escape((Join-Path $dir 'deploy.cmd')))
+        $out | Should -Be $batchFile
     }
 
-    It 'does not run a program given by path, shows where it is' {
-        $probe = Join-Path $dir 'probe.exe'
+    It 'does not run a program given as <_>, shows where it is' -ForEach '.\probe.exe', 'prob*.exe', 'drive-relative path' {
+        $line = if ($_ -eq 'drive-relative path') { "$($probeDir.Substring(0, 2))probe.exe" } else { $_ }
 
-        $out = Invoke-Preview "$probe /all"
-
-        # whoami /all would print its USER INFORMATION section
-        $out | Should -Not -Match 'USER INFORMATION'
-        $out | Should -Match ([regex]::Escape($probe))
+        Invoke-Preview "$line /all" | Should -Be $probe
     }
 
     It 'does not evaluate an expression' {
         # No spaces, so the whole expression is the entry's first word
-        $out = Invoke-Preview "`$(ni('$marker'))"
+        $out = Invoke-Preview "`$(ni('ran.txt'))"
 
         $marker | Should -Not -Exist
-        $out | Should -Match '^\s*$'
+        $out | Should -BeNullOrEmpty
     }
 
     It 'shows the value of an environment variable' {
+        $oldProbe = $env:CTRLR_PREVIEW_PROBE
         $env:CTRLR_PREVIEW_PROBE = 'probe-value'
-        try { Invoke-Preview '$env:CTRLR_PREVIEW_PROBE' | Should -Match 'probe-value' }
-        finally { Remove-Item Env:CTRLR_PREVIEW_PROBE }
+        try { Invoke-Preview '$env:CTRLR_PREVIEW_PROBE' | Should -Be 'probe-value' }
+        finally { $env:CTRLR_PREVIEW_PROBE = $oldProbe }
     }
 
-    It 'shows --help of an .exe found on PATH by name' -Skip:(-not (Get-Command bat -ErrorAction Ignore)) {
+    # The preview pipes help through bat
+    It 'shows --help of an .exe found on PATH by name' -Skip:(-not ((Get-Command git -ErrorAction Ignore) -and (Get-Command bat -ErrorAction Ignore))) {
         Invoke-Preview 'git status' | Should -Match 'usage: git'
     }
 
     It 'shows nothing for an unknown command' {
-        Invoke-Preview 'no-such-command-ctrlr x' | Should -Match '^\s*$'
+        Invoke-Preview 'no-such-command-ctrlr x' | Should -BeNullOrEmpty
     }
 }
