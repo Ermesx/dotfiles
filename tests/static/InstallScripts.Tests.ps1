@@ -13,6 +13,10 @@ BeforeAll {
 
 Describe 'install scripts follow the selection' {
 
+    BeforeAll {
+        $graphify = @{ profiles = @('ai'); picks = @{ ai = @('graphifyy[office]') } }
+    }
+
     It 'installs base and shell only' {
         $out = Get-RenderedScript 'run_onchange_before_01-scoop.ps1.tmpl' -Data @{ profiles = @('shell') }
 
@@ -75,6 +79,35 @@ Describe 'install scripts follow the selection' {
             Should -Be (Get-RenderedScript 'run_onchange_before_04-vscode-extensions.ps1.tmpl' -Data $data -NoCi)
     }
 
+    It 'installs the uv tools of the selection' {
+        (Get-RenderedScript 'run_onchange_before_05-uv-tools.ps1.tmpl' -Data @{ profiles = @('sdk') }) | Should -Match '^\s*$'
+
+        $out = Get-RenderedScript 'run_onchange_before_05-uv-tools.ps1.tmpl' -Data $graphify
+        $out | Should -Match "(?m)^\s*'graphifyy\[office\]'\s*$"
+        $out | Should -Match 'uv tool install \$tool'
+        $out | Should -Not -Match '--force'
+        # Presence by package name: uv tool list does not print the extras by default
+        $out | Should -Match ([regex]::Escape("(`$tool -replace '\[.*\]$') -in `$installed"))
+        # Tool lines only: entry points start with '- '; 'No tools installed' goes to stderr and must not reach the console
+        $out | Should -Match ([regex]::Escape("uv tool list 2>`$null | Where-Object { `$_ -match '^(\S+) v\d' }"))
+    }
+
+    It 'reads the uv environment from the user registry' {
+        $out = Get-RenderedScript 'run_onchange_before_05-uv-tools.ps1.tmpl' -Data $graphify
+
+        $out | Should -Match "GetEnvironmentVariable\('PATH', 'User'\)"
+        foreach ($name in 'UV_CACHE_DIR', 'UV_PYTHON_BIN_DIR', 'UV_PYTHON_INSTALL_DIR', 'UV_TOOL_BIN_DIR', 'UV_TOOL_DIR') {
+            $out | Should -Match "'$name'"
+        }
+        # A TLS-intercepting proxy signs with a root CA that only the Windows store holds
+        $out | Should -Match "(?m)^\`$env:UV_SYSTEM_CERTS = '1'\s*$"
+    }
+
+    It 'ignores CI for the uv tools' {
+        Get-RenderedScript 'run_onchange_before_05-uv-tools.ps1.tmpl' -Data $graphify |
+            Should -Be (Get-RenderedScript 'run_onchange_before_05-uv-tools.ps1.tmpl' -Data $graphify -NoCi)
+    }
+
     It 'lets the VS Code CLI trust the Windows certificate store without weakening TLS' {
         $out = Get-RenderedScript 'run_onchange_before_04-vscode-extensions.ps1.tmpl' -Data @{ profiles = @('shell') }
 
@@ -114,7 +147,8 @@ Describe 'install scripts use StepProgress' {
 
     It 'imports the module, calls Invoke-ProgressSteps and exits on failure in <_>' -ForEach @(
         'run_onchange_before_01-scoop.ps1.tmpl', 'run_onchange_before_02-modules.ps1.tmpl',
-        'run_onchange_before_03-dotnet-tools.ps1.tmpl', 'run_once_after_yazi-plugins.ps1.tmpl') {
+        'run_onchange_before_03-dotnet-tools.ps1.tmpl', 'run_onchange_before_05-uv-tools.ps1.tmpl',
+        'run_once_after_yazi-plugins.ps1.tmpl') {
         $out = Get-RenderedScript $_
 
         $out | Should -Match ([regex]::Escape($importLine))
@@ -165,7 +199,8 @@ Describe 'install scripts use StepProgress' {
 
     It 'bakes no absolute path into <_>' -ForEach @(
         'run_onchange_before_01-scoop.ps1.tmpl', 'run_onchange_before_02-modules.ps1.tmpl',
-        'run_onchange_before_03-dotnet-tools.ps1.tmpl', 'run_once_after_yazi-plugins.ps1.tmpl') {
+        'run_onchange_before_03-dotnet-tools.ps1.tmpl', 'run_onchange_before_05-uv-tools.ps1.tmpl',
+        'run_once_after_yazi-plugins.ps1.tmpl') {
         # A drive letter not preceded by a letter, so that https:// is not one
         Get-RenderedScript $_ | Should -Not -Match '(?<![A-Za-z])[A-Za-z]:[\\/]'
     }

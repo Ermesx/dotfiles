@@ -83,6 +83,7 @@ Things that bite:
 | delta (delta)                                              | base       | App          | Syntax-highlighted diffs              |
 | less (less)                                                | base       | App          | Pager utility                         |
 | jq (jq)                                                    | base       | App          | JSON processor                        |
+| uv (uv)                                                    | base       | App          | Python package manager                |
 | ms-vscode.powershell                                       | base       | VS Code      | PowerShell language support           |
 | ms-vscode-remote.remote-wsl                                | base       | VS Code      | Open folders inside WSL               |
 | davidanson.vscode-markdownlint                             | base       | VS Code      | Markdown linting                      |
@@ -111,7 +112,6 @@ Things that bite:
 | dotnet-core-uninstall (dotnet-core-uninstall)              | sdk        | App          | Remove old .NET SDKs and runtimes     |
 | Node.js (nodejs)                                           | sdk        | App          | JavaScript runtime                    |
 | Python (python)                                            | sdk        | App          | Python runtime                        |
-| uv (uv)                                                    | sdk        | App          | Python package manager                |
 | mkcert (extras/mkcert)                                     | sdk        | App          | Locally trusted dev certificates      |
 | powershell-yaml                                            | sdk        | Module       | YAML parsing for PowerShell           |
 | Pester                                                     | sdk        | Module       | PowerShell testing framework          |
@@ -141,6 +141,8 @@ Things that bite:
 | NuGet Package Explorer (extras/nuget-package-explorer)     | apps       | App          | Explore and manage NuGet packages     |
 | Vagrant (vagrant)                                          | apps       | App          | VM environments for testing           |
 | Claude Code (claude-code)                                  | ai         | App          | AI coding assistant CLI               |
+| Plannotator (plannotator)                                  | ai         | App          | Visual review of AI plans             |
+| graphifyy[office]                                          | ai         | uv tool      | Codebase knowledge graph builder      |
 | anthropic.claude-code                                      | ai         | VS Code      | Claude Code inside VS Code            |
 <!-- END:packages -->
 

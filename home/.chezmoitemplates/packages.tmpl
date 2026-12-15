@@ -60,10 +60,11 @@
 {{-   end -}}
 {{- end -}}
 
-{{- /* tools: the label of every selected item (Scoop app without its bucket, module, dotnet tool, yazi plugin) */ -}}
+{{- /* tools: the label of every selected item (Scoop app without its bucket, module, dotnet tool, uv tool without its extras, yazi plugin) */ -}}
 {{- $tools := list -}}
 {{- range dig "scoop" (list) $view }}{{ $tools = append $tools (splitList "/" . | last) }}{{ end -}}
 {{- range list "modules" "dotnet_tools" "yazi_plugins" }}{{ $tools = concat $tools (dig . (list) $view) }}{{ end -}}
+{{- range dig "uv_tools" (list) $view }}{{ $tools = append $tools (splitList "[" . | first) }}{{ end -}}
 
 {{- /* Each item once, then the keys that are not item lists */ -}}
 {{- range $method := keys $view }}{{ $view = set $view $method (index $view $method | uniq) }}{{ end -}}

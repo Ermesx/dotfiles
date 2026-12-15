@@ -1,7 +1,7 @@
 # Packages
 
 - `home/.chezmoidata/packages.yaml` is the source of truth for what gets installed: Scoop apps, PowerShell modules,
-  dotnet tools, yazi plugins, WSL distro, Linux packages. Templates, install scripts, profile `Import-Module`
+  dotnet tools, uv tools, yazi plugins, WSL distro, Linux packages. Templates, install scripts, profile `Import-Module`
   lines, and tests all derive from it — never add a package anywhere else.
 - Schema: `packages.<platform>.profiles.<profile>.<method>: [items]`. Platform is `global` (added to every
   platform), `windows` or `linux`. Profiles are listed in the glossary below; a profile may be missing on a
@@ -29,6 +29,7 @@
 | windows | `wsl` | one WSL distro name (a scalar, not a list) | `wsl --list --online` |
 | windows | `vscode_extensions` | VS Code extension id, lower case, installed with `code --install-extension` | the Marketplace page or `code --install-extension <id>` |
 | global | `dotnet_tools` | .NET global tool package id | `dotnet tool search <id>` |
+| global | `uv_tools` | PyPI package, optionally with extras (`<pkg>[<extra>,...]`), installed with `uv tool install` | `https://pypi.org/project/<pkg>/` |
 | global | `yazi_plugins` | `owner/repo:plugin`, installed with `ya pkg add` | the plugin repository |
 | linux | `brew` | Homebrew formula | `brew info <name>` |
 | linux | `zsh_plugins` | zsh plugin name | the plugin repository |
@@ -38,6 +39,9 @@
   add another bucket only on purpose.
 - Every module under `modules` is imported in every PowerShell session. Add only modules that are cheap to
   import.
+- `uv` is in `base`, so a `uv_tools` item can sit in any profile (`graphifyy` is a pick of `ai`). Presence is checked by package name, because `uv tool list`
+  does not print the extras by default (`--show-extras` does): adding an extra to a tool that is already installed needs
+  `uv tool install --force '<pkg>[<extra>]'` by hand. Updating is `uv tool upgrade --all`, not chezmoi's job.
 - Linux content is data only; no Linux script reads it yet (#12).
 
 ## Profiles
@@ -49,7 +53,7 @@ YAML, names and purposes are kept from the existing rows. Do not edit the table 
 
 | Profile | What belongs there |
 |---|---|
-| `base` | What every machine needs: PowerShell, git, chezmoi, archiver, terminal, font, basic utilities |
+| `base` | What every machine needs: PowerShell, git, chezmoi, archiver, terminal, font, basic utilities, `uv` |
 | `shell` | Shell experience: prompt, navigation, fuzzy finding and search tools, git helpers, shell modules, file manager |
 | `sdk` | Development runtimes and tooling: .NET, Node.js, Python, WSL distro, .NET global tools |
 | `containers` | Container engine and tools: Rancher Desktop (also the only docker CLI, see ADR-0004), lazydocker |
@@ -91,10 +95,10 @@ Every consumer (install scripts, profile template, tests, the admin step) reads
 | Key | Holds |
 |---|---|
 | `profiles` | Selected profile names, `base` included |
-| `scoop`, `modules`, `dotnet_tools`, `yazi_plugins`, `vscode_extensions` | Items of the selected profiles and picks, global and the current OS merged |
+| `scoop`, `modules`, `dotnet_tools`, `uv_tools`, `yazi_plugins`, `vscode_extensions` | Items of the selected profiles and picks, global and the current OS merged |
 | `wsl` | The WSL distro, or an empty string |
 | `wsl_platform` | `true` when the Windows WSL platform (the admin step) is needed: a distro is set or `rancher-desktop` is selected. The Ubuntu distro itself still comes only with `sdk` |
-| `tools` | Labels of every selected item: Scoop app name (no bucket), module, dotnet tool and yazi plugin |
+| `tools` | Labels of every selected item: Scoop app name (no bucket), module, dotnet tool, uv tool (no extras) and yazi plugin |
 | `pending` | Per `pick` profile, the items not yet in `offered` |
 
 ### Config follows the tool, not the profile

@@ -70,7 +70,8 @@ jobs:
       - name: Apply dotfiles with install.ps1
         env:
           DOTFILES_PROFILES: shell,sdk,ai
-          DOTFILES_PICKS_AI: claude-code
+          # graphifyy runs the uv tools install script
+          DOTFILES_PICKS_AI: 'claude-code,graphifyy[office]'
           DOTFILES_GIT_WORK_EMAIL: ci-work@example.invalid
         run: |
           New-Item -ItemType Directory -Force "$HOME\.local\share" | Out-Null

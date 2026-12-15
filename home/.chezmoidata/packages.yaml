@@ -7,7 +7,7 @@
 #   method     how the items are installed (listed per platform below)
 packages:
 
-  # methods: dotnet_tools (dotnet tool install -g), yazi_plugins (ya pkg add)
+  # methods: dotnet_tools (dotnet tool install -g), uv_tools (uv tool install; <pkg>[<extra>,...]), yazi_plugins (ya pkg add)
   global:
     profiles:
       shell:
@@ -26,6 +26,11 @@ packages:
           - dotnet-dump
           - dotnet-stack
           - refitter
+      ai:
+        pick: true
+        uv_tools:
+          # office: graphify also reads .xlsx
+          - graphifyy[office]
 
   # methods: scoop ([bucket/]app; buckets taken from the prefix), modules (Install-Module -Scope CurrentUser), wsl (one distro, a scalar), vscode_extensions (code --install-extension)
   windows:
@@ -45,6 +50,8 @@ packages:
           - delta
           - less
           - jq
+          # installs the uv_tools of any profile
+          - uv
         vscode_extensions:
           - ms-vscode.powershell
           - ms-vscode-remote.remote-wsl
@@ -78,7 +85,6 @@ packages:
           - dotnet-core-uninstall
           - nodejs
           - python
-          - uv
           - extras/mkcert
         modules: [powershell-yaml, Pester]
         wsl: Ubuntu-24.04
@@ -104,7 +110,7 @@ packages:
           - vagrant
       ai:
         pick: true
-        scoop: [claude-code]
+        scoop: [claude-code, plannotator]
         vscode_extensions: [anthropic.claude-code]
 
   # methods: brew, zsh_plugins (Linux scripts are out of scope, see #12)
