@@ -2,18 +2,16 @@
 {{- if $v.uv_tools }}
 Import-Module "$env:CHEZMOI_SOURCE_DIR/readonly_Documents/PowerShell/Modules/StepProgress/StepProgress.psd1" -ErrorAction Stop
 
-# The Scoop uv manifest writes its shims path and these variables to the user registry, which this process,
-# started by chezmoi before the install, does not see yet; without them uv installs outside Scoop's persist folder
+# Scoop's uv sets these in the user registry, unseen by this process; without them uv installs outside persist
 $env:PATH = [Environment]::GetEnvironmentVariable('PATH', 'User') + ';' + [Environment]::GetEnvironmentVariable('PATH', 'Machine')
 foreach ($name in 'UV_CACHE_DIR', 'UV_PYTHON_BIN_DIR', 'UV_PYTHON_INSTALL_DIR', 'UV_TOOL_BIN_DIR', 'UV_TOOL_DIR') {
     Set-Item "env:$name" ([Environment]::GetEnvironmentVariable($name, 'User'))
 }
 
-# A TLS-intercepting proxy signs with a root CA that only the Windows store holds
+# Trust the Windows store, for a TLS-intercepting proxy
 $env:UV_SYSTEM_CERTS = '1'
 
-# Tool lines read '<package> v<version>' and entry points ('- name.exe') are skipped; with no tools uv prints
-# 'No tools installed' to stderr, which would land on the console outside the progress output
+# Only '<package> v<version>' lines; stderr carries 'No tools installed'
 $installed = @(uv tool list 2>$null | Where-Object { $_ -match '^(\S+) v\d' } | ForEach-Object { $Matches[1] })
 $result = Invoke-ProgressSteps -Title 'Installing uv tools' -Items @(
 {{- range $v.uv_tools }}
