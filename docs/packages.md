@@ -40,7 +40,7 @@
 - Every module under `modules` is imported in every PowerShell session. Add only modules that are cheap to
   import.
 - A `uv_tools` item lives in `sdk`, where `uv` is. Presence is checked by package name, because `uv tool list`
-  never prints the extras: adding an extra to a tool that is already installed needs
+  does not print the extras by default (`--show-extras` does): adding an extra to a tool that is already installed needs
   `uv tool install --force '<pkg>[<extra>]'` by hand. Updating is `uv tool upgrade --all`, not chezmoi's job.
 - Linux content is data only; no Linux script reads it yet (#12).
 

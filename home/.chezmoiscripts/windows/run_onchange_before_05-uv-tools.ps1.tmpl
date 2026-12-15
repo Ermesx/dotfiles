@@ -12,8 +12,9 @@ foreach ($name in 'UV_CACHE_DIR', 'UV_PYTHON_BIN_DIR', 'UV_PYTHON_INSTALL_DIR', 
 # A TLS-intercepting proxy signs with a root CA that only the Windows store holds
 $env:UV_SYSTEM_CERTS = '1'
 
-# Tool lines read '<package> v<version>'; entry points ('- name.exe') and 'No tools installed' are skipped
-$installed = @(uv tool list | Where-Object { $_ -match '^(\S+) v\d' } | ForEach-Object { $Matches[1] })
+# Tool lines read '<package> v<version>' and entry points ('- name.exe') are skipped; with no tools uv prints
+# 'No tools installed' to stderr, which would land on the console outside the progress output
+$installed = @(uv tool list 2>$null | Where-Object { $_ -match '^(\S+) v\d' } | ForEach-Object { $Matches[1] })
 $result = Invoke-ProgressSteps -Title 'Installing uv tools' -Items @(
 {{- range $v.uv_tools }}
     {{ . | squote }}

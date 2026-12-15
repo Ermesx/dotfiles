@@ -20,7 +20,10 @@ Describe 'After installing dotfiles' {
         $installedModules = @(Get-InstalledModule -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
         $installedTools = @(try { dotnet tool list -g | Select-Object -Skip 2 | ForEach-Object { ($_ -split '\s+')[0] } } catch { })
         $installedExtensions = @(try { code --list-extensions } catch { })
-        $installedUvTools = @(try { uv tool list | Where-Object { $_ -match '^(\S+) v\d' } | ForEach-Object { $Matches[1] } } catch { })
+        # The Scoop uv manifest puts the tool folder in the user registry, which the runner's process does not see;
+        # without it uv lists its default folder, not the one the install script used
+        $env:UV_TOOL_DIR = [Environment]::GetEnvironmentVariable('UV_TOOL_DIR', 'User')
+        $installedUvTools = @(try { uv tool list 2>$null | Where-Object { $_ -match '^(\S+) v\d' } | ForEach-Object { $Matches[1] } } catch { })
     }
 
     Context 'Apps' {

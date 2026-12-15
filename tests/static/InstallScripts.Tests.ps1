@@ -82,10 +82,10 @@ Describe 'install scripts follow the selection' {
         $out | Should -Match "(?m)^\s*'graphifyy\[office\]'\s*$"
         $out | Should -Match 'uv tool install \$tool'
         $out | Should -Not -Match '--force'
-        # Presence by package name: uv tool list never prints the extra
+        # Presence by package name: uv tool list does not print the extras by default
         $out | Should -Match ([regex]::Escape("(`$tool -replace '\[.*\]$') -in `$installed"))
-        # Tool lines only: entry points start with '- ', and 'No tools installed' has no version
-        $out | Should -Match ([regex]::Escape("-match '^(\S+) v\d'"))
+        # Tool lines only: entry points start with '- '; 'No tools installed' goes to stderr and must not reach the console
+        $out | Should -Match ([regex]::Escape("uv tool list 2>`$null | Where-Object { `$_ -match '^(\S+) v\d' }"))
     }
 
     It 'reads the uv environment from the user registry' {
