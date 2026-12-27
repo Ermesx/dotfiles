@@ -121,6 +121,21 @@ exit [int](Get-Content '$workDir/exitcode.txt')
             Get-Prompt | Should -Match '(?m)^old mode 100644\nnew mode 100755$'
         }
 
+        It 'keeps the mode of a new <Kind>, but not of an ordinary file' -ForEach @(
+            @{ Kind = 'executable'; Mode = '100755' }
+            @{ Kind = 'symlink'; Mode = '120000' }
+        ) {
+            Set-Content plain.txt 'target'
+            $blob = git hash-object -w plain.txt
+            git add plain.txt
+            git update-index --add --cacheinfo "$Mode,$blob,special"
+
+            $prompt = Get-Prompt
+
+            $prompt | Should -Match "(?m)^diff --git special special\nnew file mode $Mode$"
+            $prompt | Should -Match '(?m)^diff --git plain\.txt plain\.txt\nnew file$'
+        }
+
         It 'leaves out lockfiles' {
             Set-Content package-lock.json 'locked content'
             Set-Content code.js 'code content'

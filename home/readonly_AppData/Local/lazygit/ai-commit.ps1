@@ -60,13 +60,13 @@ $stat = (git diff --cached --stat=120 -- .) -join "`n"
 # One context line, renames as renames, no content of deleted files
 $diffLines = git diff --cached --minimal -U1 -M -D --no-prefix --no-color --no-ext-diff -- . $exclude
 # Drop header lines without information. Only between 'diff --git' and the first '@@': inside a hunk a removed
-# '-- comment' also starts with '---'.
+# '-- comment' also starts with '---'. Mode 100644 is an ordinary file; other modes (executable, symlink) stay.
 $inHeader = $false
 $diff = @(foreach ($line in $diffLines) {
     if ($line.StartsWith('diff --git ')) { $inHeader = $true }
     elseif ($line.StartsWith('@@')) { $inHeader = $false }
     if (-not $inHeader) { $line }
-    elseif ($line -match '^(new|deleted) file mode') { "$($Matches[1]) file" }
+    elseif ($line -match '^(new|deleted) file mode 100644$') { "$($Matches[1]) file" }
     elseif ($line -notmatch '^(index |--- |\+\+\+ |(dis)?similarity index )') { $line }
 }) -join "`n"
 # Only generated files staged: say so instead of sending an empty section (or the diff we just filtered out).
