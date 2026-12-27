@@ -1,0 +1,57 @@
+{{- $v := includeTemplate "packages.tmpl" . | fromJson -}}
+{{- if $v.dotnetup }}
+Import-Module "$env:CHEZMOI_SOURCE_DIR/readonly_Documents/PowerShell/Modules/StepProgress/StepProgress.psd1" -ErrorAction Stop
+
+# The steps run in the scope of this script, where the module's own setting does not hide the download bar
+$ProgressPreference = 'SilentlyContinue'
+$dotnetup = "$HOME\.dotnetup\dotnetup.exe"
+
+# The checksum the download script verifies comes from the same place as the binary; only the signature proves the origin
+function Assert-MicrosoftSignature([string]$Path) {
+    $signature = Get-AuthenticodeSignature -LiteralPath $Path
+    if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch '(^|, )O=Microsoft Corporation(,|$)') {
+        throw "No valid Microsoft signature on ${Path}: $($signature.Status), $($signature.SignerCertificate.Subject)"
+    }
+}
+
+function Install-Dotnetup {
+    $downloadScript = Join-Path ([IO.Path]::GetTempPath()) "get-dotnetup-$([guid]::NewGuid()).ps1"
+    try {
+        Invoke-WebRequest 'https://aka.ms/dotnetup/get-dotnetup.ps1' -OutFile $downloadScript
+        Assert-MicrosoftSignature $downloadScript
+        & $downloadScript
+        # It throws on failure; an exit code left by its curl probe, which has a fallback, is not one
+        $global:LASTEXITCODE = 0
+    }
+    finally {
+        Remove-Item -LiteralPath $downloadScript -ErrorAction SilentlyContinue
+    }
+}
+
+# Explicit only: a channel tracked for a repository's global.json goes away with that repository
+$trackedChannels = @(if (Test-Path $dotnetup) {
+    (& $dotnetup list --format json --no-verify | ConvertFrom-Json).installSpecs |
+        Where-Object { $_.component -eq 'SDK' -and $_.source -eq 'Explicit' } | ForEach-Object versionOrChannel
+})
+
+# The environment comes before the SDKs and is set on every run: the command changes nothing when the mode is already set
+$result = Invoke-ProgressSteps -Title 'Installing .NET SDKs' -Items @(
+    'dotnetup'
+    'PowerShell environment'
+{{- range $v.dotnetup }}
+    {{ . | squote }}
+{{- end }}
+) -IsPresent {
+    param($step)
+    if ($step -eq 'dotnetup') { Test-Path $dotnetup } else { $step -in $trackedChannels }
+} -Action {
+    param($step)
+    switch ($step) {
+        'dotnetup' { Install-Dotnetup }
+        'PowerShell environment' { & $dotnetup env set shell --shell pwsh }
+        default { & $dotnetup sdk install $step --interactive false --no-progress }
+    }
+}
+
+exit (Get-ProgressExitCode $result)
+{{ end }}

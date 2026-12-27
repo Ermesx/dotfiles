@@ -38,7 +38,7 @@ source is named.
 | F6 | In a repository with `global.json` 9.0.304, `dotnetup sdk install` tracks `9.0.3xx` and the project builds with 9.0.321. With the `MSBuildSDKsPath` left by Scoop's SDK 11 the same build fails (`MSB4062`). |
 | F7 | `dotnet dev-certs` and `dotnet user-secrets` work from the SDK alone. |
 | F8 | `uv tool list --outdated` prints `<package> v<version> [latest: <version>]`; it has no JSON format. |
-| F9 | `dotnetup env script --shell pwsh` prints the assignments of `DOTNET_ROOT` and `PATH` for a process that loads no profile. |
+| F9 | `dotnetup env script --dotnet --shell pwsh` prints the assignments of `DOTNET_ROOT` and `PATH` for a process that loads no profile. |
 | F10 | IDEs installed by Scoop, with a project pinned to 9.0.3xx. Started from PowerShell, both use the managed SDK 9.0.321. Started from the Start menu, neither finds an SDK. VS Code: `dotnetAcquisitionExtension.sharedExistingDotnetPath` does not help, the SDK is looked up on `PATH` only; `code .` works also when VS Code is already running. Rider: *Toolset and Build*, *.NET CLI executable path* works; `rider .` into an instance started from the Start menu does not, it keeps the old variables. |
 
 ## Requirements
@@ -61,7 +61,7 @@ source is named.
   `dotnetup sdk install <channel> --interactive false --no-progress`.
 - **R6** Run `dotnetup env set shell --shell pwsh` (D1), before the first SDK. No script of this repo writes `PATH`,
   `DOTNET_ROOT` or `MSBuildSDKsPath`.
-- **R7** `03-dotnet-tools`, which loads no profile, takes its variables from `dotnetup env script --shell pwsh` (F9).
+- **R7** `03-dotnet-tools`, which loads no profile, takes its variables from `dotnetup env script --dotnet --shell pwsh` (F9).
 - **R8** `home/dot_profile/tools/dotnet-sdk.ps1` becomes `dotnetup.ps1`; its content does not change.
 
 ### Updates (module `PackageUpdates`)

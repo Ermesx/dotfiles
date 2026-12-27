@@ -100,7 +100,7 @@ It 'leaves the environment to dotnetup, in the mode without elevation' {
 
 It 'gives the .NET tools script the environment of dotnetup' {
     $tools = (Get-RenderedTemplate -Source $root -Path $toolsScript -Data @{ profiles = @('sdk') }) -join "`n"
-    $tools | Should -Match 'env script --shell pwsh \| Out-String \| Invoke-Expression'
+    $tools | Should -Match 'env script --dotnet --shell pwsh \| Out-String \| Invoke-Expression'
     $tools | Should -Not -Match 'GetEnvironmentVariable'
 }
 
@@ -125,7 +125,7 @@ It 'runs before the .NET tools script' {
   - Each channel: present when `dotnetup list --format json --no-verify` has an `installSpecs` entry with `component` `SDK`, `source` `Explicit` and that `versionOrChannel`; without the executable, none is.
 
   `Assert-MicrosoftSignature` requires `Get-AuthenticodeSignature` status `Valid` and `O=Microsoft Corporation` in the signer's subject. Last line: `exit (Get-ProgressExitCode $result)`.
-- [ ] **Step 4: Change `03-dotnet-tools`:** replace the two registry reads and their comment with `& "$HOME\.dotnetup\dotnetup.exe" env script --shell pwsh | Out-String | Invoke-Expression`.
+- [ ] **Step 4: Change `03-dotnet-tools`:** replace the two registry reads and their comment with `& "$HOME\.dotnetup\dotnetup.exe" env script --dotnet --shell pwsh | Out-String | Invoke-Expression`.
 - [ ] **Step 5: Run** `Dotnetup`, `InstallScripts`, `Templates` and `NoDecryptInCi` tests. Expected: all pass.
 - [ ] **Step 6: Add the post-apply tests** to `Installed-Apps-Modules.Tests.ps1`, in a context `.NET SDKs` that is generated only when the view has channels. They cannot run on the host. `BeforeAll` also loads `dotnetup env script` before `dotnet tool list`.
   - For each channel: `~\.dotnetup\dotnetup.exe list --format json` has it in `installSpecs`, and every entry of `installations` has `isValid` true.

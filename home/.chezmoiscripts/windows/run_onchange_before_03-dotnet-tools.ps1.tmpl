@@ -2,10 +2,8 @@
 {{- if $v.dotnet_tools }}
 Import-Module "$env:CHEZMOI_SOURCE_DIR/readonly_Documents/PowerShell/Modules/StepProgress/StepProgress.psd1" -ErrorAction Stop
 
-# dotnet-sdk writes its PATH entry and DOTNET_ROOT to the user registry, which this process,
-# started by chezmoi before the install, does not see yet
-$env:PATH = [Environment]::GetEnvironmentVariable('PATH', 'User') + ';' + [Environment]::GetEnvironmentVariable('PATH', 'Machine')
-$env:DOTNET_ROOT = [Environment]::GetEnvironmentVariable('DOTNET_ROOT', 'User')
+# This process loads no profile, where dotnetup puts PATH and DOTNET_ROOT for a normal shell
+& "$HOME\.dotnetup\dotnetup.exe" env script --dotnet --shell pwsh | Out-String | Invoke-Expression
 
 # This process runs before the profile does, so the banner switch has to be set here as well
 $env:DOTNET_NOLOGO = '1'
