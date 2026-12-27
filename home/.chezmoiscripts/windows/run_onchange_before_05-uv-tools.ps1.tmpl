@@ -13,11 +13,12 @@ $env:UV_SYSTEM_CERTS = '1'
 
 # Only '<package> v<version>' lines; stderr carries 'No tools installed'
 $installed = @(uv tool list 2>$null | Where-Object { $_ -match '^(\S+) v\d' } | ForEach-Object { $Matches[1] })
+# Not the default Python: native dependencies get wheels for a new release late, and uv ignores a tool's upper Python bound
 $result = Invoke-ProgressSteps -Title 'Installing uv tools' -Items @(
 {{- range $v.uv_tools }}
     {{ . | squote }}
 {{- end }}
-) -IsPresent { param($tool) ($tool -replace '\[.*\]$') -in $installed } -Action { param($tool) uv tool install $tool }
+) -IsPresent { param($tool) ($tool -replace '\[.*\]$') -in $installed } -Action { param($tool) uv tool install --python 3.14 $tool }
 
 exit (Get-ProgressExitCode $result)
 {{ end }}
