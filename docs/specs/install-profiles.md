@@ -16,7 +16,7 @@ showed (marked **[added]**).
 | D3 | When the user is asked | Once, at the first `chezmoi init`; again only on demand with `chezmoi init --prompt`; never on `apply` (2026-11-25) | `promptMultichoiceOnce` returns the stored answer unless `--prompt` is given (verified on v2.73.1) |
 | D4 | Tools that `base` configs call | **Agreed 2026-11-25:** `extras/vscode`, `delta`, `less`, `jq` move to `base` | **[added]** `.gitconfig` (`pager`, `interactive.diffFilter`, `textconv = jq .`, mergetool `code`) and `.chezmoi.toml.tmpl` (`[diff] pager`, `[edit] command`) are deployed on every machine; without `shell` `git diff`, `git log`, `git add -p` and `chezmoi diff` fail, and VS Code is the editor everywhere |
 | D5 | Config that needs a tool from another profile | **Agreed 2026-11-25:** conditioned on the tool being in the view, by its name, never on a profile name | Moving a tool between profiles stays one line in `packages.yaml` |
-| D6 | Claude configuration when `claude-code` is not selected | **Agreed 2026-11-25:** not deployed at all (`~/.claude`, `ai-commit.ps1`, lazygit's `<c-a>` command) | It is dead without Claude; the replacement assistant and a shared AI configuration are a separate issue |
+| D6 | Claude configuration when `claude-code` is not selected | **Agreed 2026-11-25:** not deployed at all (`~/.claude`, `ai-commit.ps1`, lazygit's `<c-a>` command) | It is dead without Claude; the replacement assistant and a shared AI configuration are a separate issue. **Changed 2026-12-27:** `ai-commit.ps1` and `<c-a>` also work with GitHub Copilot, so they are deployed with `claude-code` or `copilot-cli`; `~/.claude` still needs `claude-code` |
 | D7 | CI selection | **Agreed 2026-11-25:** `ci.skip_scoop_profiles` is removed; CI and the VM pass the selection in environment variables (D15) | One selection mechanism instead of two |
 | D8 | Defaults at the first init | **Agreed 2026-11-25:** every profile and every pick preselected | Accepting the defaults installs what one apply installs today; nothing disappears silently |
 | D9 | Pester on the VM | **Agreed 2026-11-25:** the VM test runner installs Pester itself, as CI does | `base + shell` has no `sdk`, so no Pester to run the tests with |
@@ -142,10 +142,10 @@ showed (marked **[added]**).
 
 ### Claude configuration (D6)
 
-- **R23** When `claude-code` is not in the view's `tools`: `.chezmoiignore` excludes `.claude` entirely and
-  `AppData/Local/lazygit/ai-commit.ps1`.
+- **R23** When `claude-code` is not in the view's `tools`: `.chezmoiignore` excludes `.claude` entirely. It
+  excludes `AppData/Local/lazygit/ai-commit.ps1` when neither `claude-code` nor `copilot-cli` is.
 - **R24** `readonly_AppData/Local/lazygit/config.yml` becomes a template; the `<c-a>` custom command renders only when
-  `claude-code` is in `tools`. The file uses lazygit's own `{{.Form.Type}}` syntax, so it sets other delimiters with a
+  `claude-code` or `copilot-cli` is in `tools`, and passes the matching `-Provider` (Claude when both are). The file uses lazygit's own `{{.Form.Type}}` syntax, so it sets other delimiters with a
   `chezmoi:template:left-delimiter` / `right-delimiter` directive instead of escaping each lazygit expression; the
   rendered file must equal today's file when `claude-code` is selected.
 

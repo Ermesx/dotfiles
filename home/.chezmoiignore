@@ -16,9 +16,12 @@
 !.claude/skills
 .claude/skills/synced
 {{- else }}
-{{- /* No claude-code: the whole Claude config and lazygit's AI commit script stay out */}}
+{{- /* No claude-code: the whole Claude config stays out */}}
 .claude
 .claude/**
+{{- end }}
+{{- /* lazygit's AI commit script needs one of the CLIs it can call */}}
+{{- if not (or (has "claude-code" $v.tools) (has "copilot-cli" $v.tools)) }}
 AppData/Local/lazygit/ai-commit.ps1
 {{- end }}
 {{- else }}
