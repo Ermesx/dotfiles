@@ -8,13 +8,16 @@ BeforeDiscovery {
 Describe 'PackageUpdates checks' {
 
     BeforeAll {
-        # Scoop is not on the host and dotnet may be missing; Mock needs a command to replace
+        # Scoop is not on the host and the others may be missing; Mock needs a command to replace
         function global:scoop { }
         function global:dotnet { }
+        function global:dotnetup { }
+        function global:uv { }
     }
 
     AfterAll {
-        Remove-Item function:global:scoop, function:global:dotnet -ErrorAction SilentlyContinue
+        Remove-Item function:global:scoop, function:global:dotnet, function:global:dotnetup, function:global:uv `
+            -ErrorAction SilentlyContinue
     }
 
     InModuleScope PackageUpdates {
@@ -138,6 +141,200 @@ Describe 'PackageUpdates checks' {
                 Get-DotnetToolUpdates | Out-Null
 
                 Should -Invoke dotnet -ParameterFilter { ($args -join ' ') -eq 'tool list -g --format json' }
+            }
+        }
+
+        Context 'Get-DotnetSdkUpdates' {
+            BeforeAll {
+                function Set-DotnetupList([string[]]$Channels, [string[]]$Installed) {
+                    $script:dotnetupList = @{
+                        installSpecs = @(
+                            $Channels | ForEach-Object { @{ component = 'SDK'; versionOrChannel = $_ } }
+                            @{ component = 'Runtime'; versionOrChannel = '9.0' }
+                        )
+                        installations = @(
+                            $Installed | ForEach-Object { @{ component = 'SDK'; version = $_ } }
+                            @{ component = 'Runtime'; version = '9.0.1' }
+                        )
+                    } | ConvertTo-Json -Depth 5
+                }
+                function New-Release($Channel, $Phase, $Type, $LatestSdk) {
+                    [pscustomobject]@{
+                        'channel-version' = $Channel
+                        'support-phase' = $Phase
+                        'release-type' = $Type
+                        'latest-sdk' = $LatestSdk
+                    }
+                }
+                Mock dotnetup {
+                    $global:LASTEXITCODE = 0
+                    $script:dotnetupList
+                }
+                Mock Invoke-RestMethod {
+                    [pscustomobject]@{
+                        'releases-index' = @(
+                            New-Release '12.0' 'preview' 'sts' '12.0.100-preview.1'
+                            New-Release '11.0' 'active' 'sts' '11.0.101'
+                            New-Release '10.0' 'active' 'lts' '10.0.405'
+                            New-Release '9.0' 'eol' 'sts' '9.0.321'
+                            New-Release '8.0' 'eol' 'lts' '8.0.428'
+                        )
+                    }
+                }
+            }
+
+            It '<Name>' -ForEach @(
+                @{
+                    Name = 'reports lts and latest behind the index'
+                    Channels = 'lts', 'latest'; Installed = '10.0.401', '11.0.100'
+                    Expected = 'lts 10.0.401 10.0.405', 'latest 11.0.100 11.0.101'
+                }
+                @{
+                    Name = 'reports a new major version for latest'
+                    Channels = 'latest'; Installed = '10.0.405'
+                    Expected = 'latest 10.0.405 11.0.101'
+                }
+                @{
+                    Name = 'reports a new major version for lts when the installed one is out of support'
+                    Channels = 'lts'; Installed = '8.0.428', '11.0.101'
+                    Expected = 'lts 8.0.428 10.0.405'
+                }
+                @{
+                    Name = 'reports nothing when up to date'
+                    Channels = 'lts', 'latest'; Installed = '10.0.405', '11.0.101'
+                    Expected = @()
+                }
+                @{
+                    Name = 'reports nothing for a channel without an installed stable SDK'
+                    Channels = 'lts', 'latest', '9.0'; Installed = '12.0.100-preview.1'
+                    Expected = @()
+                }
+                @{
+                    Name = 'compares a version channel within its version'
+                    Channels = '9.0'; Installed = '9.0.304', '11.0.101'
+                    Expected = '9.0 9.0.304 9.0.321'
+                }
+                @{
+                    Name = 'treats a major version and its .0 channel as one'
+                    Channels = '9', '9.0'; Installed = '9.0.304'
+                    Expected = '9.0 9.0.304 9.0.321'
+                }
+                @{
+                    Name = 'never reports an exact version'
+                    Channels = 'lts', '10.0.401'; Installed = '10.0.401'
+                    Expected = 'lts 10.0.401 10.0.405'
+                }
+                @{
+                    Name = 'reports a feature band only for an SDK in that band'
+                    Channels = '9.0.3xx', '10.0.1xx'; Installed = '9.0.304', '10.0.103'
+                    Expected = '9.0.3xx 9.0.304 9.0.321'
+                }
+                @{
+                    Name = 'lists a channel tracked by two repositories once'
+                    Channels = '9.0.3xx', '9.0.3xx'; Installed = '9.0.304'
+                    Expected = '9.0.3xx 9.0.304 9.0.321'
+                }
+            ) {
+                Set-DotnetupList -Channels $Channels -Installed $Installed
+
+                $rows = @(Get-DotnetSdkUpdates | ForEach-Object { "$($_.Name) $($_.Old) $($_.New)" })
+
+                $rows | Should -Be @($Expected)
+            }
+
+            It 'lists what dotnetup tracks as JSON' {
+                Set-DotnetupList -Channels 'lts' -Installed '10.0.405'
+
+                Get-DotnetSdkUpdates | Out-Null
+
+                Should -Invoke dotnetup -ParameterFilter { ($args -join ' ') -eq 'list --format json --no-verify' }
+            }
+
+            It 'throws when the release index is unavailable' {
+                Set-DotnetupList -Channels 'lts' -Installed '10.0.401'
+                Mock Invoke-RestMethod { throw 'offline' }
+
+                { Get-DotnetSdkUpdates } | Should -Throw 'offline'
+            }
+
+            It 'throws when the answer is not the release index' {
+                Set-DotnetupList -Channels 'lts' -Installed '10.0.401'
+                Mock Invoke-RestMethod { '<html>Sign in</html>' }
+
+                { Get-DotnetSdkUpdates } | Should -Throw '*release index*'
+            }
+
+            It 'throws when dotnetup fails' {
+                Mock dotnetup { $global:LASTEXITCODE = 1 }
+
+                { Get-DotnetSdkUpdates } | Should -Throw '*exit code 1*'
+            }
+
+            It 'throws when dotnetup is missing' {
+                Mock dotnetup { & 'missing-on-this-machine' }
+
+                { Get-DotnetSdkUpdates } | Should -Throw '*missing-on-this-machine*'
+            }
+        }
+
+        Context 'Get-UvToolUpdates' {
+            It 'reads uv rows and skips entry points' {
+                Mock uv {
+                    $script:certificatesDuringCall = $env:UV_SYSTEM_CERTS
+                    $global:LASTEXITCODE = 0
+                    'cowsay v6.0 [latest: 6.1]'
+                    '- cowsay'
+                }
+
+                $rows = @(Get-UvToolUpdates)
+
+                $rows.Count | Should -Be 1
+                $rows[0].Name | Should -Be 'cowsay'
+                $rows[0].Old | Should -Be '6.0'
+                $rows[0].New | Should -Be '6.1'
+                $script:certificatesDuringCall | Should -Be '1'
+                Should -Invoke uv -ParameterFilter { ($args -join ' ') -eq 'tool list --outdated' }
+            }
+
+            It 'throws when uv fails' {
+                Mock uv { $global:LASTEXITCODE = 2 }
+
+                { Get-UvToolUpdates } | Should -Throw '*exit code 2*'
+            }
+
+            It 'throws when uv is missing' {
+                Mock uv { & 'missing-on-this-machine' }
+
+                { Get-UvToolUpdates } | Should -Throw '*missing-on-this-machine*'
+            }
+        }
+
+        Context 'Invoke-WithEnvironment' {
+            BeforeEach {
+                $env:PACKAGE_UPDATES_SET = 'old'
+                Remove-Item Env:PACKAGE_UPDATES_UNSET -ErrorAction SilentlyContinue
+                $newValues = @{ PACKAGE_UPDATES_SET = 'new'; PACKAGE_UPDATES_UNSET = 'new' }
+            }
+
+            AfterAll {
+                Remove-Item Env:PACKAGE_UPDATES_SET, Env:PACKAGE_UPDATES_UNSET -ErrorAction SilentlyContinue
+            }
+
+            It 'sets the variables for the action, which sees the variables of its caller' {
+                $name = 'cowsay'
+
+                Invoke-WithEnvironment $newValues { "$name $env:PACKAGE_UPDATES_SET $env:PACKAGE_UPDATES_UNSET" } |
+                    Should -Be 'cowsay new new'
+            }
+
+            It 'restores the environment, also after an error' {
+                Invoke-WithEnvironment $newValues { }
+                $env:PACKAGE_UPDATES_SET | Should -Be 'old'
+                Test-Path Env:PACKAGE_UPDATES_UNSET | Should -BeFalse
+
+                { Invoke-WithEnvironment $newValues { throw 'failed' } } | Should -Throw 'failed'
+                $env:PACKAGE_UPDATES_SET | Should -Be 'old'
+                Test-Path Env:PACKAGE_UPDATES_UNSET | Should -BeFalse
             }
         }
     }

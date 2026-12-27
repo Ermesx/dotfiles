@@ -17,7 +17,9 @@ function Check-Updates {
     $sections = [ordered]@{
         '__APPS__' = $cache.Apps
         '__MODULES__' = $cache.Modules
+        '__DOTNET SDKS__' = $cache.DotnetSdks
         '__DOTNET TOOLS__' = $cache.DotnetTools
+        '__UV TOOLS__' = $cache.UvTools
     }
     foreach ($section in $sections.GetEnumerator()) {
         if ($section.Value) {
