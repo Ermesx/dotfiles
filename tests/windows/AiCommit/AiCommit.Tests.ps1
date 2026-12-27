@@ -210,7 +210,7 @@ exit [int](Get-Content '$workDir/exitcode.txt')
 
         It 'runs <Provider> without tools, with the prompt on stdin' -ForEach @(
             @{ Provider = 'claude'; NoTools = '--tools||' }
-            @{ Provider = 'copilot'; NoTools = '--available-tools=|' }
+            @{ Provider = 'copilot'; NoTools = '--available-tools=none|' }
         ) {
             (Invoke-AiCommit '-Provider', $Provider).ExitCode | Should -Be 0
 

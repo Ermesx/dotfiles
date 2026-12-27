@@ -135,9 +135,10 @@ $cliArguments = switch ($Provider) {
         '-p', 'Follow the instructions on stdin.', '--model', $Model, '--tools', '', '--no-session-persistence',
         '--disable-slash-commands', '--strict-mcp-config', '--setting-sources', '', '--output-format', 'text'
     }
-    # No -p: it would put the prompt on the command line, which Windows limits in length, and expand @path in the diff
+    # No -p: it would put the prompt on the command line, which Windows limits in length, and expand @path in the diff.
+    # 'none' is no tool's name, so nothing is allowed; copilot before 1.0.115 reads an empty list as every tool.
     'copilot' {
-        '-s', '--model', $Model, '--available-tools=', '--disable-builtin-mcps', '--no-custom-instructions',
+        '-s', '--model', $Model, '--available-tools=none', '--disable-builtin-mcps', '--no-custom-instructions',
         '--no-ask-user', '--sync-session=off'
     }
 }
