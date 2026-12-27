@@ -110,7 +110,7 @@ packages:
           - vagrant
       ai:
         pick: true
-        scoop: [claude-code, plannotator]
+        scoop: [claude-code, copilot-cli, plannotator]
         vscode_extensions: [anthropic.claude-code]
 
   # methods: brew, zsh_plugins (Linux scripts are out of scope, see #12)

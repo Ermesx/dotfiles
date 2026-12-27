@@ -141,6 +141,7 @@ Things that bite:
 | NuGet Package Explorer (extras/nuget-package-explorer)     | apps       | App          | Explore and manage NuGet packages     |
 | Vagrant (vagrant)                                          | apps       | App          | VM environments for testing           |
 | Claude Code (claude-code)                                  | ai         | App          | AI coding assistant CLI               |
+| GitHub Copilot CLI (copilot-cli)                           | ai         | App          | GitHub's AI coding agent CLI          |
 | Plannotator (plannotator)                                  | ai         | App          | Visual review of AI plans             |
 | graphifyy[office]                                          | ai         | uv tool      | Codebase knowledge graph builder      |
 | anthropic.claude-code                                      | ai         | VS Code      | Claude Code inside VS Code            |
