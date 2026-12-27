@@ -42,6 +42,13 @@
 - `uv` is in `base`, so a `uv_tools` item can sit in any profile (`graphifyy` is a pick of `ai`). Presence is checked by package name, because `uv tool list`
   does not print the extras by default (`--show-extras` does): adding an extra to a tool that is already installed needs
   `uv tool install --force '<pkg>[<extra>]'` by hand. Updating is `uv tool upgrade --all`, not chezmoi's job.
+- Every uv tool runs on the Python minor version set in `run_onchange_before_05-uv-tools.ps1.tmpl` (`--python`), not
+  on the default `python`. Native dependencies often have no wheels for a new Python yet, and uv ignores the upper bound
+  of a tool's `requires-python`, so on the newest Python it would build them from source, which needs a C++ compiler.
+  uv downloads that Python if it is missing and `uv tool upgrade --all` keeps it.
+- Raise it about once a year, to the release before the newest one, when the tools support it. The script skips tools
+  that are already installed; move them by hand with `uv tool upgrade --all --python <version>`. If that fails, the
+  tool is left broken: `uv tool uninstall <pkg>`, then install it again with `--python <old version>`.
 - Linux content is data only; no Linux script reads it yet (#12).
 
 ## Profiles

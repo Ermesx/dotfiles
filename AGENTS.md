@@ -23,6 +23,7 @@ below. Add a rule here only if it applies to every task.
   reference the issue (`Fixes #N`) in the change that fixes it.
 - Updating installed software is Scoop's job (`Update-Apps`), not chezmoi's. chezmoi declares
   what is installed and manages config files; do not add version pins or update mechanisms to it.
+  One exception: the Python that runs the uv tools (see [`docs/packages.md`](docs/packages.md)).
 - Git: branch off `develop`; Conventional Commits with a scope (`feat(packages): …`); commit only when asked.
 
 ## Commands

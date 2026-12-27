@@ -84,7 +84,8 @@ Describe 'install scripts follow the selection' {
 
         $out = Get-RenderedScript 'run_onchange_before_05-uv-tools.ps1.tmpl' -Data $graphify
         $out | Should -Match "(?m)^\s*'graphifyy\[office\]'\s*$"
-        $out | Should -Match 'uv tool install \$tool'
+        # Without a chosen Python uv takes the newest one, for which native dependencies may have no wheels yet
+        $out | Should -Match 'uv tool install --python 3\.\d+ \$tool'
         $out | Should -Not -Match '--force'
         # Presence by package name: uv tool list does not print the extras by default
         $out | Should -Match ([regex]::Escape("(`$tool -replace '\[.*\]$') -in `$installed"))
