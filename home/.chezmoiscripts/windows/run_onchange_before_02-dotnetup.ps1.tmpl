@@ -5,6 +5,7 @@ Import-Module "$env:CHEZMOI_SOURCE_DIR/readonly_Documents/PowerShell/Modules/Ste
 # The steps run in the scope of this script, where the module's own setting does not hide the download bar
 $ProgressPreference = 'SilentlyContinue'
 $dotnetup = "$HOME\.dotnetup\dotnetup.exe"
+$managedRoot = "$env:LOCALAPPDATA\dotnetup\dotnet"
 
 # The checksum the download script verifies comes from the same place as the binary; only the signature proves the origin
 function Assert-MicrosoftSignature([string]$Path) {
@@ -28,16 +29,38 @@ function Install-Dotnetup {
     }
 }
 
+function Join-UserPath([string]$Path, [string]$First) {
+    $otherEntries = $Path -split ';' | Where-Object {
+        $_ -and [Environment]::ExpandEnvironmentVariables($_).TrimEnd('\') -ne $First
+    }
+    @($First; $otherEntries) -join ';'
+}
+
+# dotnetup sets the variables only for PowerShell; programs started from the Start menu, IDEs above all, need them here
+function Set-UserEnvironment {
+    # Through the registry: [Environment] would write PATH back with its %variables% expanded
+    $environmentKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
+    try {
+        $userPath = $environmentKey.GetValue('PATH', '', 'DoNotExpandEnvironmentNames')
+        $environmentKey.SetValue('PATH', (Join-UserPath -Path $userPath -First $managedRoot), 'ExpandString')
+    }
+    finally {
+        $environmentKey.Dispose()
+    }
+    # Last: this call also tells running programs that the environment changed
+    [Environment]::SetEnvironmentVariable('DOTNET_ROOT', $managedRoot, 'User')
+}
+
 # Explicit only: a channel tracked for a repository's global.json goes away with that repository
 $trackedChannels = @(if (Test-Path $dotnetup) {
     (& $dotnetup list --format json --no-verify | ConvertFrom-Json).installSpecs |
         Where-Object { $_.component -eq 'SDK' -and $_.source -eq 'Explicit' } | ForEach-Object versionOrChannel
 })
 
-# The environment comes before the SDKs and is set on every run: the command changes nothing when the mode is already set
+# The environment comes before the SDKs and is set on every run, which changes nothing when it is already right
 $result = Invoke-ProgressSteps -Title 'Installing .NET SDKs' -Items @(
     'dotnetup'
-    'PowerShell environment'
+    'environment'
 {{- range $v.dotnetup }}
     {{ . | squote }}
 {{- end }}
@@ -48,7 +71,11 @@ $result = Invoke-ProgressSteps -Title 'Installing .NET SDKs' -Items @(
     param($step)
     switch ($step) {
         'dotnetup' { Install-Dotnetup }
-        'PowerShell environment' { & $dotnetup env set shell --shell pwsh }
+        'environment' {
+            # Removes the user's DOTNET_ROOT, so ours comes after it
+            & $dotnetup env set shell --shell pwsh
+            if ($LASTEXITCODE -eq 0) { Set-UserEnvironment }
+        }
         default { & $dotnetup sdk install $step --interactive false --no-progress }
     }
 }

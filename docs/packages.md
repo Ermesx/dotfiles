@@ -64,13 +64,13 @@
   SDK, so updates keep it.
 - A runtime that an application needs is added per machine, for example
   `dotnetup runtime install runtime@9.0 windowsdesktop@9.0`. It does not go into `packages.yaml`.
-- `dotnetup` puts the managed root on `PATH` and sets `DOTNET_ROOT` only in PowerShell sessions that load the profile.
-  An IDE started from the Start menu finds no SDK, so start it from PowerShell:
-
-| IDE | Start | Note |
-|---|---|---|
-| VS Code | `code .` | Works also when VS Code is already running. Its setting for an existing `dotnet` path does not help: the SDK is looked up on `PATH` only |
-| Rider | `rider .` | Rider must not already be running from the Start menu, because that instance keeps its old variables. Or set *Toolset and Build*, *.NET CLI executable path* to `%LOCALAPPDATA%\dotnetup\dotnet\dotnet.exe`; then it also works from the Start menu |
+- `PATH` and `DOTNET_ROOT` come from two places: `dotnetup` sets them in PowerShell sessions (`profile.ps1`), and the
+  install script sets them for the user, for programs started from the Start menu.
+- An IDE started from the Start menu finds no SDK: a .NET installer has put `C:\Program Files\dotnet` on the system
+  `PATH`, which comes before the user's. Remove that entry (administrator), or start the IDE from PowerShell
+  (`code .`, `rider .`). Rider must be closed first, because a running instance keeps its old variables.
+- `dotnetup env set` and `dotnetup env clear` remove the user `DOTNET_ROOT`. Set it again with
+  `[Environment]::SetEnvironmentVariable('DOTNET_ROOT', "$env:LOCALAPPDATA\dotnetup\dotnet", 'User')`.
 
 ## Updates
 

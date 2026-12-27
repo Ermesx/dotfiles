@@ -1,6 +1,6 @@
 #Requires -Modules @{ ModuleName = 'Pester'; ModuleVersion = '6.0.0' }
 
-# The .NET SDKs come from dotnetup: its download is trusted by signature, and it alone sets up the environment
+# The .NET SDKs come from dotnetup: its download is trusted by signature, and the script makes them the user's default .NET
 BeforeAll {
     Import-Module "$PSScriptRoot/StaticChecks.psm1" -Force
     $root = Resolve-Path "$PSScriptRoot/../.."
@@ -8,13 +8,14 @@ BeforeAll {
     $toolsScript = 'home/.chezmoiscripts/windows/run_onchange_before_03-dotnet-tools.ps1.tmpl'
     $rendered = (Get-RenderedTemplate -Source $root -Path $script -Data @{ profiles = @('sdk') }) -join "`n"
 
-    # The function is taken out of the rendered script, so the tests run the shipped code without installing anything
+    # The functions are taken out of the rendered script, so the tests run the shipped code without installing anything
     $syntaxTree = [System.Management.Automation.Language.Parser]::ParseInput($rendered, [ref]$null, [ref]$null)
-    $signatureFunction = $syntaxTree.Find({
+    $testedFunctions = $syntaxTree.FindAll({
             param($node)
-            $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Assert-MicrosoftSignature'
+            $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
+                $node.Name -in 'Assert-MicrosoftSignature', 'Join-UserPath'
         }, $true)
-    . ([scriptblock]::Create($signatureFunction.Extent.Text))
+    . ([scriptblock]::Create($testedFunctions.Extent.Text -join "`n"))
 }
 
 Describe 'dotnetup install script' {
@@ -53,9 +54,28 @@ Describe 'dotnetup install script' {
         $rendered | Should -Match 'sdk install \$\w+ --interactive false --no-progress'
     }
 
-    It 'leaves the environment to dotnetup, in the mode without elevation' {
-        $rendered | Should -Match 'env set shell --shell pwsh'
-        $rendered | Should -Not -Match 'SetEnvironmentVariable|HKCU|MSBuildSDKsPath|everywhere'
+    It 'puts the folder first in PATH, once, and keeps the rest unexpanded: <Case>' -ForEach @(
+        @{ Case = 'new entry'; Path = '%USERPROFILE%\bin;C:\Tools'; Expected = 'C:\Net;%USERPROFILE%\bin;C:\Tools' }
+        @{ Case = 'further back, other case, trailing backslash'; Path = 'C:\Tools;c:\net\;D:\x'; Expected = 'C:\Net;C:\Tools;D:\x' }
+        @{ Case = 'already first'; Path = 'C:\Net;C:\Tools'; Expected = 'C:\Net;C:\Tools' }
+        @{ Case = 'empty PATH'; Path = ''; Expected = 'C:\Net' }
+    ) {
+        Join-UserPath -Path $Path -First 'C:\Net' | Should -BeExactly $Expected
+    }
+
+    It 'recognizes the folder written with a variable' {
+        Join-UserPath -Path '%USERPROFILE%\net;C:\Tools' -First "$env:USERPROFILE\net" | Should -BeExactly "$env:USERPROFILE\net;C:\Tools"
+    }
+
+    It 'sets the user variables after dotnetup, which removes DOTNET_ROOT, and only if dotnetup succeeded' {
+        $rendered | Should -Match '(?s)env set shell --shell pwsh\s+if \(\$LASTEXITCODE -eq 0\) \{ Set-UserEnvironment \}'
+    }
+
+    It 'changes only the user scope and keeps PATH unexpanded' {
+        $rendered | Should -Match "'DoNotExpandEnvironmentNames'"
+        $rendered | Should -Match "'ExpandString'"
+        $rendered | Should -Match "SetEnvironmentVariable\('DOTNET_ROOT', \`$managedRoot, 'User'\)"
+        $rendered | Should -Not -Match "LocalMachine|'Machine'|MSBuildSDKsPath|everywhere"
     }
 
     It 'gives the .NET tools script the environment of dotnetup' {

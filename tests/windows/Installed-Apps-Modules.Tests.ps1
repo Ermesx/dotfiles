@@ -60,6 +60,11 @@ Describe 'After installing dotfiles' {
                 $dotnetSdks.installations | Where-Object { -not $_.isValid } | Should -BeNullOrEmpty
             }
 
+            It 'should give programs started outside PowerShell the managed dotnet' {
+                ([Environment]::GetEnvironmentVariable('PATH', 'User') -split ';')[0] | Should -Be $managedRoot
+                [Environment]::GetEnvironmentVariable('DOTNET_ROOT', 'User') | Should -Be $managedRoot
+            }
+
             It 'should give a new shell the managed dotnet' {
                 $dotnetupProfile | Should -FileContentMatch '# dotnetup: begin'
 

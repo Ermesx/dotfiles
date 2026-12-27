@@ -2,7 +2,7 @@
 {{- if $v.dotnet_tools }}
 Import-Module "$env:CHEZMOI_SOURCE_DIR/readonly_Documents/PowerShell/Modules/StepProgress/StepProgress.psd1" -ErrorAction Stop
 
-# This process loads no profile, where dotnetup puts PATH and DOTNET_ROOT for a normal shell
+# This process was started before the install and loads no profile, so it has neither PATH nor DOTNET_ROOT yet
 & "$HOME\.dotnetup\dotnetup.exe" env script --dotnet --shell pwsh | Out-String | Invoke-Expression
 
 # This process runs before the profile does, so the banner switch has to be set here as well

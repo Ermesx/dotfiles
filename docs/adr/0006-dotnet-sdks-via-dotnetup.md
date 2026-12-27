@@ -19,12 +19,12 @@ all .NET SDKs into one root, `%LOCALAPPDATA%\dotnetup\dotnet`. `packages.yaml` d
 
 - **Channels:** `lts` and `latest`, in the `sdk` profile. Other SDKs are installed on demand from the `global.json` of a
   repository, and extra runtimes per machine; neither goes into `packages.yaml`.
-- **Environment:** access mode `shell`. `dotnetup` adds a block to `profile.ps1` that sets `PATH` and `DOTNET_ROOT` in
-  every PowerShell session. It works in user scope without elevation, and `dotnetup` does all of it: no script here
-  writes these variables. chezmoi manages a different file, `Microsoft.PowerShell_profile.ps1`.
-  - Mode `everywhere` also reaches programs started from the Start menu, but it changes the system `PATH` and needs
-    elevation, against ADR-0003.
-  - Mode `none` with our own user variables would repeat in our code what `dotnetup` does.
+- **Environment, user scope only, in two layers:**
+  - `dotnetup`, access mode `shell`: a block in `profile.ps1` that sets `PATH` and `DOTNET_ROOT` in every PowerShell
+    session, ahead of a machine-wide .NET. chezmoi manages a different file, `Microsoft.PowerShell_profile.ps1`.
+  - The install script: the managed root first in the user `PATH`, and the user `DOTNET_ROOT`, as the Scoop manifest did.
+    Programs started from the Start menu, IDEs above all, load no profile and need these. `dotnetup` has no mode for
+    the user `PATH`: `everywhere` changes the system `PATH` and needs elevation, against ADR-0003.
 - **Trust:** no Scoop bucket used here has `dotnetup`, so the install script downloads Microsoft's `get-dotnetup.ps1`.
   It runs the file only if its Authenticode signature is valid and Microsoft's. That script then checks the SHA-512 of
   the binary; the checksum comes from the same place as the binary, so it would not be enough alone.
@@ -41,8 +41,12 @@ all .NET SDKs into one root, `%LOCALAPPDATA%\dotnetup\dotnet`. `packages.yaml` d
 
 ## Consequences
 
-- **An IDE started from the Start menu finds no SDK.** This is the price of mode `shell`: Rider and VS Code are started
-  from PowerShell (see [packages.md](../packages.md)).
+- **A machine-wide .NET on the system `PATH` hides the SDKs from programs started from the Start menu**, because Windows
+  puts the system `PATH` before the user's. PowerShell is not affected. See [packages.md](../packages.md).
+- **Every .NET application of the user looks for its runtime in the managed root**, because `DOTNET_ROOT` is set. A
+  runtime that the channels do not bring is added with `dotnetup runtime install`.
+- `dotnetup env set` and `dotnetup env clear` remove the user `DOTNET_ROOT`; the install script sets it after its own
+  `env set`.
 - **`dotnetup` is a public preview.** Its commands and configuration format may change. I accept this because little
   depends on it: two install scripts and the update module. The fallback is Scoop's SDK app, with one SDK at a time.
 - A process that loads no profile, such as an install script, takes its variables from `dotnetup env script`.
@@ -52,4 +56,4 @@ all .NET SDKs into one root, `%LOCALAPPDATA%\dotnetup\dotnet`. `packages.yaml` d
 
 - `dotnetup` leaves preview, changes incompatibly or is abandoned.
 - A bucket used here gets a `dotnetup` manifest: the tool can then move to the `scoop` list; the channels stay.
-- `dotnetup` can reach programs started from the Start menu without elevation.
+- `dotnetup` gets a mode for the user `PATH`: our own code for the variables then goes away.

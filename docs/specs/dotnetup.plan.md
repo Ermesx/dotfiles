@@ -18,7 +18,7 @@
 - `*.ps1`, `*.ps1.tmpl`, `*.psm1`, `*.psd1`: CRLF. Everything else: LF. Check with `git ls-files --eol <file>`.
 - Code comments give the reason in words: no issue, R, D or F numbers. Descriptive variable names.
 - No `Get-Command` guards in install scripts. No SDK version numbers in assertions about the real `packages.yaml` or a real install; mocked data may use them.
-- No script writes `PATH`, `DOTNET_ROOT` or `MSBuildSDKsPath`; `dotnetup` does (D1).
+- **Changed on 2026-12-28, after Tasks 1 to 5:** `02-dotnetup` also sets the user `PATH` and `DOTNET_ROOT` (D1, R6). Task 2 below describes the first version; the code and the spec are current.
 - Parallel agents share this worktree: each edits only the files of its task, none commits. The coordinator reviews, runs the tests and commits.
 - Managed root: `%LOCALAPPDATA%\dotnetup\dotnet`. Executable: `~\.dotnetup\dotnetup.exe`.
 - Baseline on `bc21087`: static 191 passed, unit 143 passed, 0 failed.
