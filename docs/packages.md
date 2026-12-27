@@ -64,6 +64,8 @@
   SDK, so updates keep it.
 - A runtime that an application needs is added per machine, for example
   `dotnetup runtime install runtime@9.0 windowsdesktop@9.0`. It does not go into `packages.yaml`.
+- A 32-bit application also follows `DOTNET_ROOT`, to a root that has only 64-bit runtimes. If one reports a missing
+  .NET, set the user variable `DOTNET_ROOT(x86)` to `C:\Program Files (x86)\dotnet`.
 - `PATH` and `DOTNET_ROOT` come from two places: `dotnetup` sets them in PowerShell sessions (`profile.ps1`), and the
   install script sets them for the user, for programs started from the Start menu.
 - An IDE started from the Start menu finds no SDK: a .NET installer has put `C:\Program Files\dotnet` on the system

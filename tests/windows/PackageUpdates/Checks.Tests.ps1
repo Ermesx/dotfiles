@@ -84,6 +84,12 @@ Describe 'PackageUpdates checks' {
                 "$($rows[0].New)" | Should -Be '2.7.0'
             }
 
+            It 'throws when the Gallery is unavailable' {
+                Mock Find-Module { throw 'Gallery down' }
+
+                { Get-ModuleUpdates -Names 'PSfzf' } | Should -Throw 'Gallery down'
+            }
+
             It 'queries the Gallery only for installed declared modules' {
                 Get-ModuleUpdates -Names 'PSfzf', 'posh-git', 'Pester' | Out-Null
 
@@ -102,10 +108,19 @@ Describe 'PackageUpdates checks' {
                 }
             }
 
-            It 'returns nothing when the request fails' {
+            It 'throws when NuGet is unavailable' {
                 Mock Invoke-RestMethod { throw 'offline' }
 
-                Get-NuGetLatestStableVersion -Id 'dotnet-ef' | Should -BeNullOrEmpty
+                { Get-NuGetLatestStableVersion -Id 'dotnet-ef' } | Should -Throw 'offline'
+            }
+
+            It 'returns nothing for a tool that NuGet does not have' {
+                Mock Invoke-RestMethod {
+                    throw [Microsoft.PowerShell.Commands.HttpResponseException]::new(
+                        'Not Found', [System.Net.Http.HttpResponseMessage]::new([System.Net.HttpStatusCode]::NotFound))
+                }
+
+                Get-NuGetLatestStableVersion -Id 'my-own-tool' | Should -BeNullOrEmpty
             }
         }
 
@@ -132,10 +147,22 @@ Describe 'PackageUpdates checks' {
                 "$($rows[0].New)" | Should -Be '10.0.0'
             }
 
-            It 'still reports the others when NuGet fails for one tool' {
+            It 'still reports the others when NuGet does not have one tool' {
                 Get-DotnetToolUpdates | Out-Null
 
                 Should -Invoke Get-NuGetLatestStableVersion -Times 3 -Exactly
+            }
+
+            It 'compares a prerelease by its number and still reports the others' {
+                Mock dotnet {
+                    $global:LASTEXITCODE = 0
+                    '{"version":1,"data":[{"packageId":"dotnet-ef","version":"9.0.0-preview.1"},{"packageId":"upgrade-assistant","version":"1.0.518"}]}'
+                }
+
+                $rows = @(Get-DotnetToolUpdates)
+
+                $rows.Name | Should -Be @('dotnet-ef', 'upgrade-assistant')
+                $rows[0].Old | Should -Be '9.0.0-preview.1'
             }
 
             It 'throws when dotnet fails' {

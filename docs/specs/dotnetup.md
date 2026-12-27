@@ -126,7 +126,7 @@ source is named.
 |---|---|
 | `dotnetup` is a preview; commands or the configuration format may change | The dependency is limited to two install scripts and one update command. The fallback is Scoop's `dotnet-sdk` |
 | A machine-wide .NET on the system `PATH` hides the SDKs from programs started from the Start menu | Documented; the entry is removed by hand |
-| `DOTNET_ROOT` applies to every .NET application of the user | Runtimes they need are added with `dotnetup runtime install` |
+| `DOTNET_ROOT` applies to every .NET application of the user | 64-bit runtimes they need are added with `dotnetup runtime install`; for 32-bit applications the user sets `DOTNET_ROOT(x86)` |
 | The apply runs while Scoop's SDK is still installed | SDK 9 and 10 builds fail while its `MSBuildSDKsPath` exists (F6): uninstall the Scoop SDK |
 | `code --update-extensions` and `ya pkg upgrade` were not run; their exit codes on failure are unknown | Checked in A4 |
 

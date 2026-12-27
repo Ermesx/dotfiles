@@ -8,7 +8,9 @@ function Get-NuGetLatestStableVersion {
         $index = Invoke-RestMethod -Uri "https://api.nuget.org/v3-flatcontainer/$($Id.ToLowerInvariant())/index.json" -ErrorAction Stop
     }
     catch {
-        return
+        # Not on nuget.org, for example a tool from a private feed. Any other failure must not read as "up to date"
+        if ($_.Exception.Response.StatusCode -eq [System.Net.HttpStatusCode]::NotFound) { return }
+        throw
     }
     $index.versions |
         Where-Object { $_ -notmatch '-' } |

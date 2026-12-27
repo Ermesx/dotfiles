@@ -9,7 +9,8 @@ function Get-DotnetToolUpdates {
 
     foreach ($tool in $installed) {
         $latest = Get-NuGetLatestStableVersion -Id $tool.packageId
-        if ($latest -and $latest -gt [version]$tool.version) {
+        # [version] cannot parse a prerelease suffix
+        if ($latest -and $latest -gt [version]($tool.version -replace '-.*')) {
             [pscustomobject]@{
                 Name = $tool.packageId
                 Old = $tool.version

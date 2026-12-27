@@ -44,7 +44,8 @@ all .NET SDKs into one root, `%LOCALAPPDATA%\dotnetup\dotnet`. `packages.yaml` d
 - **A machine-wide .NET on the system `PATH` hides the SDKs from programs started from the Start menu**, because Windows
   puts the system `PATH` before the user's. PowerShell is not affected. See [packages.md](../packages.md).
 - **Every .NET application of the user looks for its runtime in the managed root**, because `DOTNET_ROOT` is set. A
-  runtime that the channels do not bring is added with `dotnetup runtime install`.
+  runtime that the channels do not bring is added with `dotnetup runtime install`; a 32-bit application needs a variable of its own
+  (see [packages.md](../packages.md)).
 - `dotnetup env set` and `dotnetup env clear` remove the user `DOTNET_ROOT`; the install script sets it after its own
   `env set`.
 - **`dotnetup` is a public preview.** Its commands and configuration format may change. I accept this because little

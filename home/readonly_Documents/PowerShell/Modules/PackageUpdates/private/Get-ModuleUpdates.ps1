@@ -6,12 +6,13 @@ function Get-ModuleUpdates {
     foreach ($name in $Names) {
         try {
             $installed = Get-InstalledModule -Name $name -ErrorAction Stop
-            $latest = Find-Module -Name $name -ErrorAction Stop
         }
         catch {
-            # Not installed, or not in the Gallery: nothing to update
+            # Not installed: nothing to update
             continue
         }
+        # Outside the try: an unavailable Gallery must not read as "up to date"
+        $latest = Find-Module -Name $name -ErrorAction Stop
         if ([version]$latest.Version -gt [version]$installed.Version) {
             [pscustomobject]@{
                 Name = $installed.Name
