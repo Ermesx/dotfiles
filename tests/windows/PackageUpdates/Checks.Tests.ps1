@@ -112,6 +112,7 @@ Describe 'PackageUpdates checks' {
         Context 'Get-DotnetToolUpdates' {
             BeforeAll {
                 Mock dotnet {
+                    $global:LASTEXITCODE = 0
                     '{"version":1,"data":[{"packageId":"dotnet-ef","version":"9.0.10"},{"packageId":"refitter","version":"1.6.5"},{"packageId":"upgrade-assistant","version":"1.0.518"}]}'
                 }
                 Mock Get-NuGetLatestStableVersion {
@@ -135,6 +136,12 @@ Describe 'PackageUpdates checks' {
                 Get-DotnetToolUpdates | Out-Null
 
                 Should -Invoke Get-NuGetLatestStableVersion -Times 3 -Exactly
+            }
+
+            It 'throws when dotnet fails' {
+                Mock dotnet { $global:LASTEXITCODE = 1 }
+
+                { Get-DotnetToolUpdates } | Should -Throw '*exit code 1*'
             }
 
             It 'lists the global tools as JSON' {

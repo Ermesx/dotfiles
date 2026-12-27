@@ -182,6 +182,8 @@ $script:AllowedMethods = @{
     linux   = @('brew', 'zsh_plugins')
 }
 
+function Get-AllowedMethod([string]$Platform) { $script:AllowedMethods[$Platform] }
+
 function Get-PackagesSchemaProblem {
     param([Parameter(Mandatory)] [object]$Packages)
 
@@ -271,4 +273,4 @@ function Get-BrokenMarkdownLink {
     }
 }
 
-Export-ModuleMember -Function Invoke-ChezmoiCi, Get-ManagedPath, Get-*Violation, Get-CiIgnoredTarget, Get-RenderedTemplate, Get-TemplateRenderFailure, Get-Packages*, Get-ScoopItemProblem, Get-BrokenMarkdownLink
+Export-ModuleMember -Function Invoke-ChezmoiCi, Get-ManagedPath, Get-*Violation, Get-CiIgnoredTarget, Get-RenderedTemplate, Get-TemplateRenderFailure, Get-Packages*, Get-AllowedMethod, Get-ScoopItemProblem, Get-BrokenMarkdownLink

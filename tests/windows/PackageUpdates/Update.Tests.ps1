@@ -5,19 +5,24 @@ BeforeDiscovery {
     Import-Module PackageUpdates -Force -DisableNameChecking
 }
 
-Describe 'Update-Apps, Update-Modules, Update-DotnetTools' {
+Describe 'update commands' {
 
     BeforeAll {
-        # Scoop is not on the host and dotnet may be missing; Mock needs a command to replace
+        # Mock needs a command to replace, and a stub keeps a test without a mock from updating the host
         function global:scoop { }
         function global:dotnet { }
+        function global:dotnetup { }
+        function global:uv { }
+        function global:ya { }
+        function global:code { }
         # Plain output: no live line, so the captured lines are the whole report
         $script:previousCI = $env:CI
         $env:CI = 'true'
     }
 
     AfterAll {
-        Remove-Item function:global:scoop, function:global:dotnet -ErrorAction SilentlyContinue
+        Remove-Item function:global:scoop, function:global:dotnet, function:global:dotnetup, function:global:uv,
+            function:global:ya, function:global:code -ErrorAction SilentlyContinue
         if ($null -eq $script:previousCI) { Remove-Item Env:CI -ErrorAction SilentlyContinue } else { $env:CI = $script:previousCI }
     }
 
@@ -184,6 +189,236 @@ Describe 'Update-Apps, Update-Modules, Update-DotnetTools' {
                 Update-DotnetTools 6>&1 | Out-Null
 
                 @((Read-PackageUpdatesCache).DotnetTools).Name | Should -Be @('refitter')
+            }
+        }
+
+        Context 'Failure flag of the commands that update item by item' {
+            BeforeEach {
+                $script:UpdateFailed = $false
+                Mock scoop { $global:LASTEXITCODE = 0 }
+                Mock Get-ScoopAppUpdates { }
+            }
+
+            It 'is set when a tool fails' {
+                Mock Get-DotnetToolUpdates { & $row 'refitter' }
+                Mock dotnet { $global:LASTEXITCODE = 1 }
+
+                Update-DotnetTools 6>&1 | Out-Null
+
+                $script:UpdateFailed | Should -BeTrue
+            }
+
+            It 'is set when the update of Scoop and the buckets fails' {
+                Mock scoop { $global:LASTEXITCODE = 1 }
+
+                Update-Apps -Declared $d 6>&1 | Out-Null
+
+                $script:UpdateFailed | Should -BeTrue
+            }
+
+            It 'is set when Scoop skips an app with exit code 0' {
+                Mock Get-ScoopAppUpdates { & $row 'git' }
+
+                Update-Apps -Declared $d 6>&1 | Out-Null
+
+                $script:UpdateFailed | Should -BeTrue
+            }
+
+            It 'stays unset when nothing failed' {
+                Update-Apps -Declared $d 6>&1 | Out-Null
+
+                $script:UpdateFailed | Should -BeFalse
+            }
+        }
+
+        Context 'Update-DotnetSdks' {
+            BeforeEach {
+                $script:UpdateFailed = $false
+                $script:dotnetupCalls = [System.Collections.Generic.List[string]]::new()
+                Mock dotnetup {
+                    $script:dotnetupCalls.Add($args -join ' ')
+                    $global:LASTEXITCODE = 0
+                }
+                Mock Get-DotnetSdkUpdates { & $row 'lts' }
+            }
+
+            It 'updates dotnetup, then all SDKs in one call' {
+                Update-DotnetSdks 6>&1 | Out-Null
+
+                $script:dotnetupCalls | Should -Be @('self update --no-progress', 'update --no-progress')
+                $script:UpdateFailed | Should -BeFalse
+            }
+
+            It 'updates the SDKs also when dotnetup cannot update itself' {
+                Mock dotnetup {
+                    $script:dotnetupCalls.Add($args -join ' ')
+                    $global:LASTEXITCODE = if ($args -contains 'self') { 1 } else { 0 }
+                }
+
+                Update-DotnetSdks 6>&1 | Out-Null
+
+                $script:dotnetupCalls | Should -Be @('self update --no-progress', 'update --no-progress')
+                $script:UpdateFailed | Should -BeTrue
+            }
+
+            It 'keeps what is still outdated in the cache' {
+                Update-DotnetSdks 6>&1 | Out-Null
+
+                $cache = Read-PackageUpdatesCache
+                @($cache.DotnetSdks).Name | Should -Be @('lts')
+                @($cache.Apps).Name | Should -Be @('cached-app')
+                $cache.LastRun | Should -Be $lastRun
+            }
+
+            It 'keeps the previous cache section when the check fails, which is not a failed update' {
+                $cache = Read-PackageUpdatesCache
+                $cache.DotnetSdks = @(& $row 'cached-sdk')
+                Write-PackageUpdatesCache -Cache $cache
+                Mock Get-DotnetSdkUpdates { throw 'offline' }
+
+                Update-DotnetSdks 6>&1 | Out-Null
+
+                @((Read-PackageUpdatesCache).DotnetSdks).Name | Should -Be @('cached-sdk')
+                $script:UpdateFailed | Should -BeFalse
+            }
+        }
+
+        Context 'Update-UvTools' {
+            BeforeEach {
+                Mock uv {
+                    $script:uvCall = $args -join ' '
+                    $script:uvCerts = $env:UV_SYSTEM_CERTS
+                    $global:LASTEXITCODE = 0
+                }
+                Mock Get-UvToolUpdates { & $row 'ruff' }
+            }
+
+            It 'upgrades all uv tools with the Windows certificates' {
+                Update-UvTools 6>&1 | Out-Null
+
+                $script:uvCall | Should -Be 'tool upgrade --all'
+                $script:uvCerts | Should -Be '1'
+                @((Read-PackageUpdatesCache).UvTools).Name | Should -Be @('ruff')
+            }
+        }
+
+        Context 'Update-YaziPlugins' {
+            It 'upgrades yazi plugins' {
+                Mock ya { $script:yaCall = $args -join ' ' }
+
+                Update-YaziPlugins 6>&1 | Out-Null
+
+                $script:yaCall | Should -Be 'pkg upgrade'
+            }
+        }
+
+        Context 'Update-VSCodeExtensions' {
+            BeforeEach {
+                $previousNodeOptions = $env:NODE_OPTIONS
+                $env:NODE_OPTIONS = '--max-old-space-size=4096'
+                Mock code {
+                    $script:codeCall = $args -join ' '
+                    $script:nodeSystemCa = $env:NODE_USE_SYSTEM_CA
+                    $script:nodeOptions = $env:NODE_OPTIONS
+                }
+            }
+
+            AfterEach {
+                Set-Item Env:NODE_OPTIONS $previousNodeOptions
+            }
+
+            It 'updates VS Code extensions with the Windows certificates' {
+                Update-VSCodeExtensions 6>&1 | Out-Null
+
+                $script:codeCall | Should -Be '--update-extensions'
+                $script:nodeSystemCa | Should -Be '1'
+                $script:nodeOptions | Should -Be '--max-old-space-size=4096 --no-deprecation'
+                $env:NODE_OPTIONS | Should -Be '--max-old-space-size=4096'
+            }
+        }
+
+        Context 'Update-All' {
+            BeforeEach {
+                $script:updateCalls = [System.Collections.Generic.List[string]]::new()
+                Mock Update-Apps { $script:updateCalls.Add("Update-Apps $($Declared.Apps)") }
+                Mock Update-Modules { $script:updateCalls.Add("Update-Modules $($Declared.Modules)") }
+                Mock Update-DotnetSdks { $script:updateCalls.Add('Update-DotnetSdks') }
+                Mock Update-DotnetTools { $script:updateCalls.Add('Update-DotnetTools') }
+                Mock Update-UvTools { $script:updateCalls.Add('Update-UvTools') }
+                Mock Update-YaziPlugins { $script:updateCalls.Add('Update-YaziPlugins') }
+                Mock Update-VSCodeExtensions { $script:updateCalls.Add('Update-VSCodeExtensions') }
+                # Not in the update order: the order must not come from here
+                $d.Methods = @('vscode_extensions', 'yazi_plugins', 'uv_tools', 'dotnet_tools', 'dotnetup', 'modules', 'scoop')
+            }
+
+            It 'runs the selected methods in order' {
+                Update-All -Declared $d
+
+                $script:updateCalls | Should -Be @(
+                    'Update-Apps git jq bat', 'Update-Modules PSfzf posh-git', 'Update-DotnetSdks', 'Update-DotnetTools',
+                    'Update-UvTools', 'Update-YaziPlugins', 'Update-VSCodeExtensions')
+            }
+
+            It 'skips a method that is not selected' {
+                $d.Methods = @('scoop', 'uv_tools')
+
+                Update-All -Declared $d
+
+                $script:updateCalls | Should -Be @('Update-Apps git jq bat', 'Update-UvTools')
+            }
+
+            It 'continues after a command throws and names the method at the end' {
+                Mock Update-DotnetSdks { throw 'no such command' }
+
+                Update-All -Declared $d
+
+                $script:updateCalls | Should -Contain 'Update-VSCodeExtensions'
+                Should -Invoke Write-Red -Times 1 -Exactly -ParameterFilter { $Text -eq 'no such command' }
+                Should -Invoke Write-Red -Times 1 -Exactly -ParameterFilter { $Text -eq 'Not everything was updated: dotnetup' }
+            }
+
+            It 'names a method whose item failed without throwing' {
+                Mock Update-UvTools { $script:UpdateFailed = $true }
+
+                Update-All -Declared $d
+
+                Should -Invoke Write-Red -Times 1 -Exactly
+                Should -Invoke Write-Red -ParameterFilter { $Text -eq 'Not everything was updated: uv_tools' }
+            }
+
+            It 'says nothing at the end when all succeeded' {
+                # Left over from a command run before this one
+                $script:UpdateFailed = $true
+
+                Update-All -Declared $d
+
+                Should -Invoke Write-Red -Times 0 -Exactly
+            }
+
+            It 'says why when nothing is declared' {
+                Update-All -Declared $null
+
+                $script:updateCalls | Should -BeNullOrEmpty
+                Should -Invoke Write-Red -Times 1 -Exactly -ParameterFilter { $Text -like 'Nothing is declared*' }
+            }
+
+            It 'returns nothing' {
+                Mock Update-Apps { 'output' }
+
+                Update-All -Declared $d | Should -BeNullOrEmpty
+            }
+        }
+
+        Context 'Update-All with a real command' {
+            It 'names the method when its program <reason>' -ForEach @(
+                @{ reason = 'exits with an error'; program = { $global:LASTEXITCODE = 1 } }
+                @{ reason = 'is missing'; program = { throw 'not recognized' } }
+            ) {
+                Mock ya $program
+
+                Update-All -Declared @{ Methods = @('yazi_plugins') } 6>$null | Should -BeNullOrEmpty
+
+                Should -Invoke Write-Red -Times 1 -Exactly -ParameterFilter { $Text -eq 'Not everything was updated: yazi_plugins' }
             }
         }
     }
