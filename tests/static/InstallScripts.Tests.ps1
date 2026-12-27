@@ -23,7 +23,7 @@ Describe 'install scripts follow the selection' {
         foreach ($app in 'extras/vscode', 'delta', 'less', 'jq', 'starship') {
             $out | Should -Match "(?m)^\s*'$([regex]::Escape($app))'\s*$"
         }
-        $out | Should -Not -Match "'dotnet-sdk'"
+        $out | Should -Not -Match "'nodejs'"
         $out | Should -Not -Match "'extras/rider'"
     }
 
