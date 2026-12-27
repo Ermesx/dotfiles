@@ -246,7 +246,7 @@ It 'declares the selected methods for Update-All' {
   - `ReadMe.md` and the rule in `AGENTS.md`: `Update-All` updates installed software; chezmoi still pins nothing.
   - `docs-sync.md`: method `dotnetup` has Install Type `.NET SDK` and comes before `dotnet_tools`.
 - [ ] **Step 3: Regenerate the package table** with the `docs-sync` agent. Expected in `ReadMe.md`: four rows removed, `lts` and `latest` added, no other row changed.
-- [ ] **Step 4: Run** `tests/static/Docs.Tests.ps1`, and `rg "dotnet-sdk|dotnet-core-uninstall" home docs/*.md ReadMe.md AGENTS.md`. Expected: tests pass; no hits.
+- [ ] **Step 4: Run** `tests/static/Docs.Tests.ps1`, and `rg "dotnet-sdk\b|dotnet-core-uninstall" home docs/*.md ReadMe.md AGENTS.md`. Expected: tests pass; no hits.
 - [ ] **Step 5: Commit** `docs(packages): record dotnetup and Update-All`
 
 ### Task 6: Full verification

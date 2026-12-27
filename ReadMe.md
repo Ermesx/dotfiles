@@ -52,7 +52,7 @@ Rationale: [ADR-0002](docs/adr/0002-chezmoi-as-dotfiles-manager.md); source layo
 | Add a secret | `chezmoi add --encrypt <target>` |
 | Resolve drift or a conflict | `chezmoi merge <target>` |
 | Commit and publish | `chezmoi cd`, then `git commit` / `git push` on a branch off `develop` |
-| Upgrade apps, modules and .NET tools | `Check-Updates [-Now]`, `Update-Apps`, `Update-Modules`, `Update-DotnetTools` (PowerShell profile; apps and modules declared in `packages.yaml`, every installed .NET tool) |
+| Upgrade installed software | `Check-Updates [-Now]`, `Update-All`, or one command per method (`Update-Apps`, `Update-DotnetSdks`, …; PowerShell profile, see [docs/packages.md](docs/packages.md)) |
 
 Things that bite:
 
@@ -62,7 +62,7 @@ Things that bite:
 - `chezmoi re-add` does not update `.tmpl` sources: it skips templates. Change those in the source with
   `chezmoi edit`.
 - `chezmoi update` aligns the declared state only. It does not upgrade installed apps or modules; use the update
-  commands above (limited to the packages in `packages.yaml`).
+  commands above (apps and modules only if declared in `packages.yaml`).
 - `git.autoCommit` / `git.autoPush` are deliberately off: changes go through a branch off `develop` and Conventional
   Commits, which auto-commit on the current branch would bypass.
 
@@ -108,18 +108,16 @@ Things that bite:
 | PSfzf                                                      | shell      | Module       | PowerShell integration for fzf        |
 | posh-git                                                   | shell      | Module       | Git prompt enhancements               |
 | yazi-rs/plugins:full-border                                | shell      | Yazi plugin  | Full border for yazi panes            |
-| Microsoft .NET SDK (dotnet-sdk)                            | sdk        | App          | .NET SDK, latest release              |
-| dotnet-core-uninstall (dotnet-core-uninstall)              | sdk        | App          | Remove old .NET SDKs and runtimes     |
 | Node.js (nodejs)                                           | sdk        | App          | JavaScript runtime                    |
 | Python (python)                                            | sdk        | App          | Python runtime                        |
 | mkcert (extras/mkcert)                                     | sdk        | App          | Locally trusted dev certificates      |
 | powershell-yaml                                            | sdk        | Module       | YAML parsing for PowerShell           |
 | Pester                                                     | sdk        | Module       | PowerShell testing framework          |
+| lts                                                        | sdk        | .NET SDK     | .NET SDK, long-term support channel   |
+| latest                                                     | sdk        | .NET SDK     | .NET SDK, newest stable release       |
 | dotnet-ef (dotnet-ef)                                      | sdk        | Tool         | EF Core migrations CLI                |
 | dotnet-reportgenerator (dotnet-reportgenerator-globaltool) | sdk        | Tool         | Coverage report generator             |
 | dotnet-outdated (dotnet-outdated-tool)                     | sdk        | Tool         | Check outdated NuGet packages         |
-| dotnet-user-secrets (dotnet-user-secrets)                  | sdk        | Tool         | Manage user secrets                   |
-| dotnet-dev-certs (dotnet-dev-certs)                        | sdk        | Tool         | Manage dev HTTPS certs                |
 | gitversion (gitversion.tool)                               | sdk        | Tool         | Semantic version from git             |
 | dotnet-coverage (dotnet-coverage)                          | sdk        | Tool         | Collect code coverage                 |
 | dotnet-trace (dotnet-trace)                                | sdk        | Tool         | Performance tracing                   |

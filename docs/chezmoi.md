@@ -15,7 +15,9 @@ Traps and rules for the chezmoi source in `home/`. Commands are in the root `AGE
   one script to the next. Apps that Scoop exposes through shims (`bin` in the manifest) work at once, because
   `~/scoop/shims` is on `PATH` since `install.ps1`. A script that calls an app which adds its own `PATH` entry or
   variables (`env_add_path`, `env_set`) reads them back from the user registry first; today
-  `03-dotnet-tools` does this for `dotnet-sdk`, `04-vscode-extensions` for `vscode` and `05-uv-tools` for `uv`.
+  `04-vscode-extensions` does this for `vscode` and `05-uv-tools` for `uv`. `03-dotnet-tools` takes `PATH` and
+  `DOTNET_ROOT` from `dotnetup env script` instead: `dotnetup` sets them only in the PowerShell profile, which scripts
+  do not load ([ADR-0006](adr/0006-dotnet-sdks-via-dotnetup.md)).
 - The Windows install scripts report through the `StepProgress` module
   (`home/readonly_Documents/PowerShell/Modules/StepProgress/`): one live line locally, one line per item when
   `CI=true`, tool output only for an item that failed, and an item that is already installed is counted, not listed.
@@ -23,8 +25,9 @@ Traps and rules for the chezmoi source in `home/`. Commands are in the root `AGE
   first apply; the scripts therefore import the module from `$env:CHEZMOI_SOURCE_DIR`. They use that variable, not
   the template variable `.chezmoi.sourceDir`, so the machine path stays out of the rendered script and out of
   chezmoi's change hash. A failed item makes the script exit 1: `chezmoi apply` stops and the next apply retries it.
-  The `PackageUpdates` module (`Update-Apps`, `Update-Modules`, `Update-DotnetTools`) uses the same module from the
-  deployed copy.
+  The `PackageUpdates` module (`Update-All` and the command per method it runs: `Update-Apps`, `Update-Modules`,
+  `Update-DotnetSdks`, `Update-DotnetTools`, `Update-UvTools`, `Update-YaziPlugins`, `Update-VSCodeExtensions`) uses
+  the same module from the deployed copy.
 
 ## Redirected Documents (OneDrive Known Folder Move)
 

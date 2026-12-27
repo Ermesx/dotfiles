@@ -1,8 +1,8 @@
 # Packages
 
 - `home/.chezmoidata/packages.yaml` is the source of truth for what gets installed: Scoop apps, PowerShell modules,
-  dotnet tools, uv tools, yazi plugins, WSL distro, Linux packages. Templates, install scripts, profile `Import-Module`
-  lines, and tests all derive from it — never add a package anywhere else.
+  .NET SDKs, dotnet tools, uv tools, yazi plugins, VS Code extensions, WSL distro, Linux packages. Templates, install
+  scripts, profile `Import-Module` lines, and tests all derive from it — never add a package anywhere else.
 - Schema: `packages.<platform>.profiles.<profile>.<method>: [items]`. Platform is `global` (added to every
   platform), `windows` or `linux`. Profiles are listed in the glossary below; a profile may be missing on a
   platform. `pick: true` marks a profile whose items are offered one by one at init (see *Profiles and selection*).
@@ -18,7 +18,7 @@
   at `Complete-UserSetup` (installs the WSL distro, loads the SSH key), which the user runs without admin.
 - A change to `packages.yaml` reruns the install scripts on the next apply (see `docs/chezmoi.md`). Check what a
   script will run by rendering it (command in `AGENTS.md`).
-- Updating installed software is Scoop's job, not the YAML's: no version pins.
+- Updating installed software is the job of `Update-All` (see *Updates*), not the YAML's: no version pins.
 
 ## Methods
 
@@ -28,6 +28,7 @@
 | windows | `modules` | PowerShell Gallery module, installed `-Scope CurrentUser` | `Find-Module <name>` |
 | windows | `wsl` | one WSL distro name (a scalar, not a list) | `wsl --list --online` |
 | windows | `vscode_extensions` | VS Code extension id, lower case, installed with `code --install-extension` | the Marketplace page or `code --install-extension <id>` |
+| global | `dotnetup` | .NET SDK channel (`lts`, `latest`), installed with `dotnetup sdk install` | `dotnetup sdk install <channel>` (an unknown channel fails) |
 | global | `dotnet_tools` | .NET global tool package id | `dotnet tool search <id>` |
 | global | `uv_tools` | PyPI package, optionally with extras (`<pkg>[<extra>,...]`), installed with `uv tool install` | `https://pypi.org/project/<pkg>/` |
 | global | `yazi_plugins` | `owner/repo:plugin`, installed with `ya pkg add` | the plugin repository |
@@ -41,7 +42,8 @@
   import.
 - `uv` is in `base`, so a `uv_tools` item can sit in any profile (`graphifyy` is a pick of `ai`). Presence is checked by package name, because `uv tool list`
   does not print the extras by default (`--show-extras` does): adding an extra to a tool that is already installed needs
-  `uv tool install --force '<pkg>[<extra>]'` by hand. Updating is `uv tool upgrade --all`, not chezmoi's job.
+  `uv tool install --force '<pkg>[<extra>]'` by hand. Updating is the job of `Update-UvTools`
+  (`uv tool upgrade --all`), not chezmoi's.
 - Every uv tool runs on the Python minor version set in `run_onchange_before_05-uv-tools.ps1.tmpl` (`--python`), not
   on the default `python`. Native dependencies often have no wheels for a new Python yet, and uv ignores the upper bound
   of a tool's `requires-python`, so on the newest Python it would build them from source, which needs a C++ compiler.
@@ -50,6 +52,46 @@
   that are already installed; move them by hand with `uv tool upgrade --all --python <version>`. If that fails, the
   tool is left broken: `uv tool uninstall <pkg>`, then install it again with `--python <old version>`.
 - Linux content is data only; no Linux script reads it yet (#12).
+
+## .NET SDKs
+
+`dotnetup` keeps all SDKs in one root, `%LOCALAPPDATA%\dotnetup\dotnet`, behind one `dotnet`. Rationale and limits:
+[ADR-0006](adr/0006-dotnet-sdks-via-dotnetup.md).
+
+- `packages.yaml` declares only the channels every machine with the `sdk` profile gets. `dotnetup` itself is not
+  an item: the install script gets it when a channel is selected.
+- An SDK that a repository pins: run `dotnetup sdk install` in the repository. It reads `global.json` and tracks that
+  SDK, so updates keep it.
+- A runtime that an application needs is added per machine, for example
+  `dotnetup runtime install runtime@9.0 windowsdesktop@9.0`. It does not go into `packages.yaml`.
+- `dotnetup` puts the managed root on `PATH` and sets `DOTNET_ROOT` only in PowerShell sessions that load the profile.
+  An IDE started from the Start menu finds no SDK, so start it from PowerShell:
+
+| IDE | Start | Note |
+|---|---|---|
+| VS Code | `code .` | Works also when VS Code is already running. Its setting for an existing `dotnet` path does not help: the SDK is looked up on `PATH` only |
+| Rider | `rider .` | Rider must not already be running from the Start menu, because that instance keeps its old variables. Or set *Toolset and Build*, *.NET CLI executable path* to `%LOCALAPPDATA%\dotnetup\dotnet\dotnet.exe`; then it also works from the Start menu |
+
+## Updates
+
+`Update-All` (module `PackageUpdates`) runs one command per method, in this order:
+
+| Method | Command | Updates |
+|---|---|---|
+| `scoop` | `Update-Apps` | Declared apps |
+| `modules` | `Update-Modules` | Declared modules |
+| `dotnetup` | `Update-DotnetSdks` | `dotnetup` itself, then every SDK and runtime it tracks |
+| `dotnet_tools` | `Update-DotnetTools` | Every installed .NET global tool |
+| `uv_tools` | `Update-UvTools` | Every installed uv tool |
+| `yazi_plugins` | `Update-YaziPlugins` | Every installed yazi plugin |
+| `vscode_extensions` | `Update-VSCodeExtensions` | Every installed VS Code extension |
+
+- A method with no selected item is skipped. A failure does not stop the next method; the end names the methods that
+  failed.
+- `wsl` has no command: the item names a distro, and its packages are updated inside it.
+- `Check-Updates` lists outdated apps, modules, .NET SDKs, .NET tools and uv tools. It does not cover runtimes, yazi
+  plugins and VS Code extensions.
+- A new Windows or global method needs a command in `Update-All`; a static test fails without one.
 
 ## Profiles
 
@@ -62,7 +104,7 @@ YAML, names and purposes are kept from the existing rows. Do not edit the table 
 |---|---|
 | `base` | What every machine needs: PowerShell, git, chezmoi, archiver, terminal, font, basic utilities, `uv` |
 | `shell` | Shell experience: prompt, navigation, fuzzy finding and search tools, git helpers, shell modules, file manager |
-| `sdk` | Development runtimes and tooling: .NET, Node.js, Python, WSL distro, .NET global tools |
+| `sdk` | Development runtimes and tooling: .NET SDKs (`dotnetup`), Node.js, Python, WSL distro, .NET global tools |
 | `containers` | Container engine and tools: Rancher Desktop (also the only docker CLI, see ADR-0004), lazydocker |
 | `apps` | Optional GUI applications: editors and IDEs, browsers, API clients, VM tooling |
 | `ai` | AI coding assistants and their CLIs |
@@ -103,9 +145,10 @@ Every consumer (install scripts, profile template, tests, the admin step) reads
 |---|---|
 | `profiles` | Selected profile names, `base` included |
 | `scoop`, `modules`, `dotnet_tools`, `uv_tools`, `yazi_plugins`, `vscode_extensions` | Items of the selected profiles and picks, global and the current OS merged |
+| `dotnetup` | The .NET SDK channels, or an empty list without `sdk` |
 | `wsl` | The WSL distro, or an empty string |
 | `wsl_platform` | `true` when the Windows WSL platform (the admin step) is needed: a distro is set or `rancher-desktop` is selected. The Ubuntu distro itself still comes only with `sdk` |
-| `tools` | Labels of every selected item: Scoop app name (no bucket), module, dotnet tool, uv tool (no extras) and yazi plugin |
+| `tools` | Labels of every selected item: Scoop app name (no bucket), module, dotnet tool, uv tool (no extras) and yazi plugin; the SDK channels give the one label `dotnetup` |
 | `pending` | Per `pick` profile, the items not yet in `offered` |
 
 ### Config follows the tool, not the profile
