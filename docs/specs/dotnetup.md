@@ -12,12 +12,11 @@ Existing machines are not changed by this work. Their one-off migration scripts 
 
 ## Decisions
 
-Decisions 1 to 9 of the issue stand, except that decision 6 (this repo sets the user `PATH` and `DOTNET_ROOT`) is
-combined with access mode `shell` instead of `none` (D1).
+Decisions 1 to 9 of the issue stand. Running `dotnetup` (F1 to F10) made these more precise:
 
 | # | Question | Agreed | Rejected alternative and why |
 |---|---|---|---|
-| D1 | Who sets `PATH` and `DOTNET_ROOT` | **Both, in user scope.** `dotnetup env set shell --shell pwsh` for PowerShell, and the install script for the user variables, which programs started from the Start menu read (changed by the owner on 2026-12-28) | `everywhere`: changes the system `PATH`, needs elevation. `shell` alone: IDEs started from the Start menu find no SDK (F10). User variables alone: a machine-wide .NET on the system `PATH` would win in PowerShell too |
+| D1 | Who sets `PATH` and `DOTNET_ROOT` | **The install script, for the user.** `dotnetup` stays in mode `none` (changed by the owner on 2026-12-28) | `everywhere`: changes the system `PATH`, needs elevation. `shell`: IDEs started from the Start menu find no SDK (F10). `shell` and user variables together: two mechanisms for one thing |
 | D2 | Updating `dotnetup` itself | **`dotnetup self update`** | Running the download script again: not needed, the command exists in the released build (F5) |
 | D3 | Trust in the download script | **Check its Authenticode signature** (valid, signed by Microsoft) before running it | Only the SHA-512 the script checks: the checksum comes from the same place as the binary, and nothing covers the script itself |
 | D4 | Apply on a machine that still has a Scoop SDK | **No detection**, as issue decision 4 says | A guard in the install script: a permanent check for a one-off state on two machines |
@@ -33,12 +32,12 @@ source is named.
 | F1 | `dotnetup sdk install lts latest --interactive false --no-progress` installed 10.0.405 and 11.0.101 into one root in 38 s, without elevation. A repeat took 0.3 s, installed nothing and exited 0. An unknown channel exits 1. |
 | F2 | `dotnetup list --format json --no-verify` returns `installSpecs` (`component`, `versionOrChannel`, `source`, `globalJsonPath`) and `installations` (`component`, `version`). |
 | F3 | An interactive install without a stored access mode runs the first-use setup, which proposes `everywhere` (`InstallWorkflow.ShouldRunFirstUseOnboarding`). `env set` stores the mode, so the setup does not start. |
-| F4 | Mode `shell` writes a marked block to `profile.ps1` of PowerShell 7 and of Windows PowerShell in the real Documents folder (`PowerShellEnvShellProvider`), and adds `~\.dotnetup` to the user `PATH`. chezmoi manages `Microsoft.PowerShell_profile.ps1`, a different file. The block runs `dotnetup env script`, about 25 ms per shell start. The script puts the managed root before every other `PATH` entry, the system ones included. `env set shell` also removes a user `DOTNET_ROOT` (`EnvSettingsApplier`). |
+| F4 | Mode `shell` writes a block to `profile.ps1` and reaches only PowerShell. `dotnetup env set none --dotnetup-on-path false` stores the mode, writes no profile, and removes a user `DOTNET_ROOT` and `~\.dotnetup` from the user `PATH` (`EnvSettingsApplier`), so our values are set after it. |
 | F5 | `dotnetup self update` exits 0 when there is nothing newer. `dotnetup update` does not update `dotnetup`. |
 | F6 | In a repository with `global.json` 9.0.304, `dotnetup sdk install` tracks `9.0.3xx` and the project builds with 9.0.321. With the `MSBuildSDKsPath` left by Scoop's SDK 11 the same build fails (`MSB4062`). |
 | F7 | `dotnet dev-certs` and `dotnet user-secrets` work from the SDK alone. |
 | F8 | `uv tool list --outdated` prints `<package> v<version> [latest: <version>]`; it has no JSON format. |
-| F9 | `dotnetup env script --dotnet --shell pwsh` prints the assignments of `DOTNET_ROOT` and `PATH` for a process that loads no profile. `[Environment]::SetEnvironmentVariable` writes `PATH` back expanded, so `PATH` goes through the registry as `ExpandString`. |
+| F9 | `[Environment]::SetEnvironmentVariable` writes `PATH` back expanded, so `PATH` goes through the registry as `ExpandString`. |
 | F10 | IDEs installed by Scoop, with a project pinned to 9.0.3xx. With the managed root on `PATH` and `DOTNET_ROOT` set for the process, both use the managed SDK 9.0.321. Without them neither finds an SDK (Rider also looked in a runtime-only `C:\Program Files\dotnet`), and Rider downloads its own into `~\.dotnet`. A running Rider keeps its old variables. |
 
 ## Requirements
@@ -60,9 +59,9 @@ source is named.
   signature (D3), run it.
 - **R5** Install each declared channel that is not tracked yet, with
   `dotnetup sdk install <channel> --interactive false --no-progress`.
-- **R6** Before the first SDK, run `dotnetup env set shell --shell pwsh`. Then put the managed root first in the user
-  `PATH` if it is not there, keeping the value unexpanded, and set the user `DOTNET_ROOT`. The system scope and
-  `MSBuildSDKsPath` are never written.
+- **R6** Before the first SDK, run `dotnetup env set none --dotnetup-on-path false`; if it fails, stop. Then put the
+  managed root and `~\.dotnetup` first in the user `PATH` if they are not there, keeping the value unexpanded, and set
+  the user `DOTNET_ROOT`. The system scope and `MSBuildSDKsPath` are never written.
 - **R7** The script sets both variables for its own process too, because it started before the install.
 - **R8** `home/dot_profile/tools/dotnet-sdk.ps1` becomes `dotnetup.ps1`; its content does not change.
 
@@ -106,8 +105,8 @@ source is named.
   another item.
 - **Unit**, with `dotnetup`, `uv`, `ya`, `code` and the release index mocked: every new command, the rows of R12, and
   `Update-All` with its order, skipping, and continuing after a failure.
-- **After apply** (CI and VM): the managed root has an SDK for every declared channel, and a PowerShell that loads
-  `profile.ps1` finds `dotnet` there, with `DOTNET_ROOT` pointing at it. The user variables point there as well.
+- **After apply** (CI and VM): the managed root has an SDK for every declared channel, and the user `PATH` and
+  `DOTNET_ROOT` point at it.
 
 ## Acceptance
 
@@ -125,7 +124,7 @@ source is named.
 | Risk | Response |
 |---|---|
 | `dotnetup` is a preview; commands or the configuration format may change | The dependency is limited to one install script and one update command. The fallback is Scoop's `dotnet-sdk` |
-| A machine-wide .NET on the system `PATH` hides the SDKs from programs started from the Start menu | Documented; the entry is removed by hand |
+| A machine-wide .NET on the system `PATH` hides the SDKs | Documented; the entry is removed by hand |
 | `DOTNET_ROOT` applies to every .NET application of the user | 64-bit runtimes they need are added with `dotnetup runtime install`; for 32-bit applications the user sets `DOTNET_ROOT(x86)` |
 | The apply runs while Scoop's SDK is still installed | SDK 9 and 10 builds fail while its `MSBuildSDKsPath` exists (F6): uninstall the Scoop SDK |
 | `code --update-extensions` and `ya pkg upgrade` were not run; their exit codes on failure are unknown | Checked in A4 |

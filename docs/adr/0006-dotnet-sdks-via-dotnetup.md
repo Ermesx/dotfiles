@@ -19,12 +19,10 @@ all .NET SDKs into one root, `%LOCALAPPDATA%\dotnetup\dotnet`. `packages.yaml` d
 
 - **Channels:** `lts` and `latest`, in the `sdk` profile. Other SDKs are installed on demand from the `global.json` of a
   repository, and extra runtimes per machine; neither goes into `packages.yaml`.
-- **Environment, user scope only, in two layers:**
-  - `dotnetup`, access mode `shell`: a block in `profile.ps1` that sets `PATH` and `DOTNET_ROOT` in every PowerShell
-    session, ahead of a machine-wide .NET. chezmoi manages a different file, `Microsoft.PowerShell_profile.ps1`.
-  - The install script: the managed root first in the user `PATH`, and the user `DOTNET_ROOT`, as the Scoop manifest did.
-    Programs started from the Start menu, IDEs above all, load no profile and need these. `dotnetup` has no mode for
-    the user `PATH`: `everywhere` changes the system `PATH` and needs elevation, against ADR-0003.
+- **Environment:** the install script sets the user `PATH` and `DOTNET_ROOT`, as the Scoop manifest did. One place, for
+  PowerShell and for programs started from the Start menu, IDEs above all. `dotnetup` is told to leave them alone (mode
+  `none`), because it has no mode for the user variables: `shell` reaches only PowerShell, and `everywhere` changes the
+  system `PATH` and needs elevation, against ADR-0003.
 - **Trust:** no Scoop bucket used here has `dotnetup`, so the install script downloads Microsoft's `get-dotnetup.ps1`.
   It runs the file only if its Authenticode signature is valid and Microsoft's. That script then checks the SHA-512 of
   the binary; the checksum comes from the same place as the binary, so it would not be enough alone.
@@ -41,8 +39,8 @@ all .NET SDKs into one root, `%LOCALAPPDATA%\dotnetup\dotnet`. `packages.yaml` d
 
 ## Consequences
 
-- **A machine-wide .NET on the system `PATH` hides the SDKs from programs started from the Start menu**, because Windows
-  puts the system `PATH` before the user's. PowerShell is not affected. See [packages.md](../packages.md).
+- **A machine-wide .NET on the system `PATH` hides the SDKs**, because Windows puts the system `PATH` before the user's.
+  See [packages.md](../packages.md).
 - **Every .NET application of the user looks for its runtime in the managed root**, because `DOTNET_ROOT` is set. A
   runtime that the channels do not bring is added with `dotnetup runtime install`; a 32-bit application needs a variable of its own
   (see [packages.md](../packages.md)).

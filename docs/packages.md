@@ -66,11 +66,9 @@
   `dotnetup runtime install runtime@9.0 windowsdesktop@9.0`. It does not go into `packages.yaml`.
 - A 32-bit application also follows `DOTNET_ROOT`, to a root that has only 64-bit runtimes. If one reports a missing
   .NET, set the user variable `DOTNET_ROOT(x86)` to `C:\Program Files (x86)\dotnet`.
-- `PATH` and `DOTNET_ROOT` come from two places: `dotnetup` sets them in PowerShell sessions (`profile.ps1`), and the
-  install script sets them for the user, for programs started from the Start menu.
-- An IDE started from the Start menu finds no SDK: a .NET installer has put `C:\Program Files\dotnet` on the system
-  `PATH`, which comes before the user's. Remove that entry (administrator), or start the IDE from PowerShell
-  (`code .`, `rider .`). Rider must be closed first, because a running instance keeps its old variables.
+- The install script sets the user `PATH` and `DOTNET_ROOT`, for PowerShell and for programs started from the Start menu.
+- If no SDK is found (`No .NET SDKs were found`, or an IDE without one), a .NET installer has put
+  `C:\Program Files\dotnet` on the system `PATH`, which comes before the user's. Remove that entry (administrator).
 - `dotnetup env set` and `dotnetup env clear` remove the user `DOTNET_ROOT`. Set it again with
   `[Environment]::SetEnvironmentVariable('DOTNET_ROOT', "$env:LOCALAPPDATA\dotnetup\dotnet", 'User')`.
 

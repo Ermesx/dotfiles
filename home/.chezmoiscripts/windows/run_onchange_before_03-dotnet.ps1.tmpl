@@ -18,14 +18,16 @@ if (-not (Test-Path $dotnetup)) {
 }
 
 Write-Host "► Setting PATH and DOTNET_ROOT" -ForegroundColor Cyan
-# In PowerShell, ahead of a machine-wide .NET. First, because it removes the user's DOTNET_ROOT
-& $dotnetup env set shell --shell pwsh
+# dotnetup leaves the variables to this script: its own modes reach only PowerShell or need an administrator.
+# Without a stored mode the first `dotnetup sdk install` by hand would start a setup that changes the system PATH
+& $dotnetup env set none --dotnetup-on-path false
 # Without this the script would count as done and never run again
 if ($LASTEXITCODE -ne 0) { throw "dotnetup env set failed with exit code $LASTEXITCODE" }
-# For programs started from the Start menu. Not [Environment] for PATH: it would expand the %variables% in it
+# After dotnetup, which removes them. Not [Environment] for PATH: it would expand the %variables% in it
 $userPath = (Get-Item 'HKCU:\Environment').GetValue('PATH', '', 'DoNotExpandEnvironmentNames')
-if ($dotnetRoot -notin ($userPath -split ';')) {
-    Set-ItemProperty 'HKCU:\Environment' -Name PATH -Value "$dotnetRoot;$userPath" -Type ExpandString
+$newEntries = $dotnetRoot, "$HOME\.dotnetup" | Where-Object { $_ -notin ($userPath -split ';') }
+if ($newEntries) {
+    Set-ItemProperty 'HKCU:\Environment' -Name PATH -Value ((@($newEntries) + $userPath) -join ';') -Type ExpandString
 }
 [Environment]::SetEnvironmentVariable('DOTNET_ROOT', $dotnetRoot, 'User')
 # This process started before the install

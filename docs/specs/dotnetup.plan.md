@@ -4,7 +4,7 @@
 
 **Goal:** `packages.yaml` declares the .NET SDK channels, `dotnetup` installs them into one root for the user, and `Update-All` updates everything the file installs on Windows.
 
-**Architecture:** A new global method `dotnetup` flows through the packages view to a new install script that calls only `dotnetup` commands; `dotnetup` itself sets up the PowerShell environment. The `PackageUpdates` module gets four update commands, two checks and `Update-All`, which is driven by one method-to-command map.
+**Architecture:** A new global method `dotnetup` flows through the packages view to a new install script that installs with `dotnetup` and sets the user variables. The `PackageUpdates` module gets four update commands, two checks and `Update-All`, which is driven by one method-to-command map.
 
 **Tech Stack:** chezmoi templates, PowerShell 7, Pester 6, the `StepProgress` module, `dotnetup` 0.3 preview.
 
@@ -78,9 +78,9 @@ It 'leaves to the SDK what it contains' {
 - Create: `home/.chezmoiscripts/windows/run_onchange_before_03-dotnet.ps1.tmpl`, which replaces `03-dotnet-tools`
 - Test: create `tests/static/Dotnetup.Tests.ps1`; modify `InstallScripts.Tests.ps1`, `tests/windows/Installed-Apps-Modules.Tests.ps1`
 
-- [x] **Step 1: Write the failing tests:** the download runs only after the signature check; every channel and tool is rendered, SDKs first; the user `DOTNET_ROOT` is set after `dotnetup env set shell`; `PATH` stays unexpanded and the machine scope is never written; empty without `sdk`.
+- [x] **Step 1: Write the failing tests:** the download runs only after the signature check; every channel and tool is rendered, SDKs first; the user `DOTNET_ROOT` is set after `dotnetup env set none`; `PATH` stays unexpanded and the machine scope is never written; empty without `sdk`.
 - [x] **Step 2: Write the script** in the flat style of the other numbered scripts (R3 to R7).
-- [x] **Step 3: Add the post-apply tests:** channels tracked, installations valid, user variables set, and a new shell finds the managed `dotnet`.
+- [x] **Step 3: Add the post-apply tests:** channels tracked, installations valid, user variables set.
 
 ### Task 3: Check for newer SDKs and uv tools
 
@@ -160,10 +160,10 @@ It 'declares the selected methods for Update-All' {
 - Modify: `docs/packages.md`, `docs/chezmoi.md`, `docs/architecture.md`, `docs/testing.md`, `ReadMe.md`, `AGENTS.md`, `.claude/agents/docs-sync.md`
 - Test: `tests/static/Docs.Tests.ps1` (existing link check)
 
-- [ ] **Step 1: Write ADR-0006** in the shape of ADR-0004, short: one root for several SDKs; engine, channels, and mode `shell` with its limit for IDEs started from the Start menu; options (`dotnetup`, several Scoop SDK apps, `dotnet-install.ps1`); trust in the signed download script; accepted preview risk; `dotnetup` updates itself, an exception to ADR-0003.
+- [ ] **Step 1: Write ADR-0006** in the shape of ADR-0004, short: one root for several SDKs; engine, channels, and the user variables; options (`dotnetup`, several Scoop SDK apps, `dotnet-install.ps1`); trust in the signed download script; accepted preview risk; `dotnetup` updates itself, an exception to ADR-0003.
 - [ ] **Step 2: Update the other documents.**
   - `packages.md`: the method row, the view key, the `sdk` glossary row, on-demand SDKs and runtimes, how to start the IDEs (F10), a link to the ADR.
-  - `chezmoi.md`: `03-dotnet-tools` takes its environment from `dotnetup env script`; the module's command list.
+  - `chezmoi.md`: `03-dotnet` sets the variables for its own process; the module's command list.
   - `architecture.md`: six numbered scripts; `Update-All`. `testing.md`: the new mocks.
   - `ReadMe.md` and the rule in `AGENTS.md`: `Update-All` updates installed software; chezmoi still pins nothing.
   - `docs-sync.md`: method `dotnetup` has Install Type `.NET SDK` and comes before `dotnet_tools`.

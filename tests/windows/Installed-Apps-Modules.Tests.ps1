@@ -19,11 +19,7 @@ Describe 'After installing dotfiles' {
     BeforeAll {
         $installedApps = @(try { scoop list | ForEach-Object Name } catch { })
         $installedModules = @(Get-InstalledModule -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
-        # The runner's process loads no profile, where dotnetup puts PATH and DOTNET_ROOT
-        $installedTools = @(try {
-            & "$HOME\.dotnetup\dotnetup.exe" env script --dotnet --shell pwsh | Out-String | Invoke-Expression
-            dotnet tool list -g | Select-Object -Skip 2 | ForEach-Object { ($_ -split '\s+')[0] }
-        } catch { })
+        $installedTools = @(try { dotnet tool list -g | Select-Object -Skip 2 | ForEach-Object { ($_ -split '\s+')[0] } } catch { })
         $installedExtensions = @(try { code --list-extensions } catch { })
         # The Scoop uv manifest puts the tool folder in the user registry, which the runner's process does not see;
         # without it uv lists its default folder, not the one the install script used
@@ -48,7 +44,6 @@ Describe 'After installing dotfiles' {
             BeforeAll {
                 $dotnetSdks = & "$HOME\.dotnetup\dotnetup.exe" list --format json | ConvertFrom-Json
                 $managedRoot = "$env:LOCALAPPDATA\dotnetup\dotnet"
-                $dotnetupProfile = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'PowerShell\profile.ps1'
             }
 
             It 'should track the channel <_>' -ForEach $channels {
@@ -61,25 +56,10 @@ Describe 'After installing dotfiles' {
             }
 
             It 'should set the user PATH and DOTNET_ROOT to the managed root' {
-                ([Environment]::GetEnvironmentVariable('PATH', 'User') -split ';')[0] | Should -Be $managedRoot
+                $userPath = [Environment]::GetEnvironmentVariable('PATH', 'User') -split ';'
+                $userPath | Should -Contain $managedRoot
+                $userPath | Should -Contain "$HOME\.dotnetup"
                 [Environment]::GetEnvironmentVariable('DOTNET_ROOT', 'User') | Should -Be $managedRoot
-            }
-
-            It 'should give a new shell the managed dotnet' {
-                $dotnetupProfile | Should -FileContentMatch '# dotnetup: begin'
-
-                # The child inherits this process, which already has the environment of dotnetup: start from the registry instead
-                $newShell = {
-                    param($profilePath)
-                    $env:DOTNET_ROOT = $null
-                    $env:PATH = [Environment]::GetEnvironmentVariable('PATH', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('PATH', 'User')
-                    . $profilePath
-                    (Get-Command dotnet).Source
-                    $env:DOTNET_ROOT
-                }
-                $source, $dotnetRoot = pwsh -NoProfile -Command $newShell -args $dotnetupProfile
-                $source | Should -Be "$managedRoot\dotnet.exe"
-                $dotnetRoot | Should -Be $managedRoot
             }
         }
     }

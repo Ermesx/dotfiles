@@ -24,7 +24,7 @@ Describe '.NET install script' {
     }
 
     It 'sets the user DOTNET_ROOT after dotnetup, which removes it, and stops if dotnetup fails' {
-        $rendered | Should -Match "(?s)env set shell --shell pwsh\s+#[^\n]+\s+if \(\`$LASTEXITCODE -ne 0\) \{ throw .+SetEnvironmentVariable\('DOTNET_ROOT', \`$dotnetRoot, 'User'\)"
+        $rendered | Should -Match "(?s)env set none --dotnetup-on-path false\s+#[^\n]+\s+if \(\`$LASTEXITCODE -ne 0\) \{ throw .+SetEnvironmentVariable\('DOTNET_ROOT', \`$dotnetRoot, 'User'\)"
     }
 
     It 'changes only the user scope and keeps PATH unexpanded' {
