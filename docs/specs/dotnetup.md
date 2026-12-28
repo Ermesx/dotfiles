@@ -37,7 +37,6 @@ source is named.
 | F6 | In a repository with `global.json` 9.0.304, `dotnetup sdk install` tracks `9.0.3xx` and the project builds with 9.0.321. With the `MSBuildSDKsPath` left by Scoop's SDK 11 the same build fails (`MSB4062`). |
 | F7 | `dotnet dev-certs` and `dotnet user-secrets` work from the SDK alone. |
 | F8 | `uv tool list --outdated` prints `<package> v<version> [latest: <version>]`; it has no JSON format. |
-| F9 | `[Environment]::SetEnvironmentVariable` writes `PATH` back expanded, so `PATH` goes through the registry as `ExpandString`. |
 | F10 | IDEs installed by Scoop, with a project pinned to 9.0.3xx. With the managed root on `PATH` and `DOTNET_ROOT` set for the process, both use the managed SDK 9.0.321. Without them neither finds an SDK (Rider also looked in a runtime-only `C:\Program Files\dotnet`), and Rider downloads its own into `~\.dotnet`. A running Rider keeps its old variables. |
 
 ## Requirements
@@ -56,13 +55,13 @@ source is named.
   this order. SDKs and tools report through `StepProgress`. It renders empty without a channel and a tool. A failed SDK
   or tool exits 1.
 - **R4** If `~\.dotnetup\dotnetup.exe` is missing: download `https://aka.ms/dotnetup/get-dotnetup.ps1`, check its
-  signature (D3), run it.
+  signature (D3), run it, and set the environment (R6).
 - **R5** Install each declared channel that is not tracked yet, with
   `dotnetup sdk install <channel> --interactive false --no-progress`.
-- **R6** Before the first SDK, run `dotnetup env set none --dotnetup-on-path false`; if it fails, stop. Then put the
-  managed root and `~\.dotnetup` first in the user `PATH` if they are not there, keeping the value unexpanded, and set
-  the user `DOTNET_ROOT`. The system scope and `MSBuildSDKsPath` are never written.
-- **R7** The script sets both variables for its own process too, because it started before the install.
+- **R6** Once, with the installation of `dotnetup`: run `dotnetup env set none --dotnetup-on-path false`, then put the
+  managed root and `~\.dotnetup` first in the user `PATH` and set the user `DOTNET_ROOT`. The system scope and
+  `MSBuildSDKsPath` are never written.
+- **R7** The script reads both variables back for its own process, because it started before the install.
 - **R8** `home/dot_profile/tools/dotnet-sdk.ps1` becomes `dotnetup.ps1`; its content does not change.
 
 ### Updates (module `PackageUpdates`)

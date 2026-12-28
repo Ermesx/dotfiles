@@ -29,7 +29,7 @@
 ## Review Focus
 
 1. **A process started before the install** (the apply itself): the script sets `PATH` and `DOTNET_ROOT` for its own process, not only for the user (Task 2).
-2. **`dotnetup env set` fails:** the script throws, the apply stops and the next one retries (Task 2).
+2. **The download fails:** the script stops before the signature check, so an older file in `%TEMP%` is not run (Task 2).
 3. **A download script that is not signed by Microsoft:** it is not run and the apply stops (Task 2).
 4. **Release index or `dotnetup` unavailable:** the check throws, so the previous cache section stays; no false "up to date" (Task 3).
 5. **An update command missing from the machine:** `Update-All` reports that method and runs the rest (Task 4).
@@ -78,7 +78,7 @@ It 'leaves to the SDK what it contains' {
 - Create: `home/.chezmoiscripts/windows/run_onchange_before_03-dotnet.ps1.tmpl`, which replaces `03-dotnet-tools`
 - Test: create `tests/static/Dotnetup.Tests.ps1`; modify `InstallScripts.Tests.ps1`, `tests/windows/Installed-Apps-Modules.Tests.ps1`
 
-- [x] **Step 1: Write the failing tests:** the download runs only after the signature check; every channel and tool is rendered, SDKs first; the user `DOTNET_ROOT` is set after `dotnetup env set none`; `PATH` stays unexpanded and the machine scope is never written; empty without `sdk`.
+- [x] **Step 1: Write the failing tests:** the download runs only after the signature check; every channel and tool is rendered, SDKs first; the user `DOTNET_ROOT` is set after `dotnetup env set none`; the machine scope is never written; empty without `sdk`.
 - [x] **Step 2: Write the script** in the flat style of the other numbered scripts (R3 to R7).
 - [x] **Step 3: Add the post-apply tests:** channels tracked, installations valid, user variables set.
 

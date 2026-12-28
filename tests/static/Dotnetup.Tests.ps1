@@ -10,8 +10,8 @@ BeforeAll {
 
 Describe '.NET install script' {
 
-    It 'runs the download only after its Microsoft signature is checked' {
-        $rendered | Should -Match '(?s)Get-AuthenticodeSignature \$installer.+O=Microsoft Corporation,.+throw .+& \$installer'
+    It 'runs the download only after its Microsoft signature is checked, and stops if it fails' {
+        $rendered | Should -Match '(?s)^\s*\$ErrorActionPreference = ''Stop''.+OutFile \$installer.+Get-AuthenticodeSignature \$installer.+O=Microsoft Corporation,.+throw .+& \$installer'
     }
 
     It 'installs every channel and tool of the selection, SDKs first' {
@@ -23,14 +23,12 @@ Describe '.NET install script' {
         $rendered.IndexOf('sdk install $channel --interactive false') | Should -BeLessThan $rendered.IndexOf('dotnet tool install -g')
     }
 
-    It 'sets the user DOTNET_ROOT after dotnetup, which removes it, and stops if dotnetup fails' {
-        $rendered | Should -Match "(?s)env set none --dotnetup-on-path false\s+#[^\n]+\s+if \(\`$LASTEXITCODE -ne 0\) \{ throw .+SetEnvironmentVariable\('DOTNET_ROOT', \`$dotnetRoot, 'User'\)"
+    It 'sets the user DOTNET_ROOT after dotnetup, which removes it' {
+        $rendered | Should -Match "(?s)env set none --dotnetup-on-path false.+SetEnvironmentVariable\('DOTNET_ROOT', \`$dotnetRoot, 'User'\)"
     }
 
-    It 'changes only the user scope and keeps PATH unexpanded' {
-        $rendered | Should -Match "'DoNotExpandEnvironmentNames'"
-        $rendered | Should -Match '-Type ExpandString'
-        $rendered | Should -Not -Match "HKLM|'Machine'|MSBuildSDKsPath|everywhere"
+    It 'writes only the user variables' {
+        $rendered | Should -Not -Match "SetEnvironmentVariable\([^)]*'Machine'|HKLM|MSBuildSDKsPath|everywhere"
     }
 
     It 'renders empty without the sdk profile' {
