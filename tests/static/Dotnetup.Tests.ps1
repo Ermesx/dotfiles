@@ -23,8 +23,8 @@ Describe '.NET install script' {
         $rendered.IndexOf('sdk install $channel --interactive false') | Should -BeLessThan $rendered.IndexOf('dotnet tool install -g')
     }
 
-    It 'sets the user DOTNET_ROOT after dotnetup, which removes it' {
-        $rendered | Should -Match "(?s)env set shell --shell pwsh.+SetEnvironmentVariable\('DOTNET_ROOT', \`$dotnetRoot, 'User'\)"
+    It 'sets the user DOTNET_ROOT after dotnetup, which removes it, and stops if dotnetup fails' {
+        $rendered | Should -Match "(?s)env set shell --shell pwsh\s+#[^\n]+\s+if \(\`$LASTEXITCODE -ne 0\) \{ throw .+SetEnvironmentVariable\('DOTNET_ROOT', \`$dotnetRoot, 'User'\)"
     }
 
     It 'changes only the user scope and keeps PATH unexpanded' {

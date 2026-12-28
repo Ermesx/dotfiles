@@ -20,6 +20,8 @@ if (-not (Test-Path $dotnetup)) {
 Write-Host "► Setting PATH and DOTNET_ROOT" -ForegroundColor Cyan
 # In PowerShell, ahead of a machine-wide .NET. First, because it removes the user's DOTNET_ROOT
 & $dotnetup env set shell --shell pwsh
+# Without this the script would count as done and never run again
+if ($LASTEXITCODE -ne 0) { throw "dotnetup env set failed with exit code $LASTEXITCODE" }
 # For programs started from the Start menu. Not [Environment] for PATH: it would expand the %variables% in it
 $userPath = (Get-Item 'HKCU:\Environment').GetValue('PATH', '', 'DoNotExpandEnvironmentNames')
 if ($dotnetRoot -notin ($userPath -split ';')) {

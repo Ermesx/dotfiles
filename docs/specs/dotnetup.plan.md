@@ -20,7 +20,7 @@
 - No `Get-Command` guards in install scripts. No SDK version numbers in assertions about the real `packages.yaml` or a real install; mocked data may use them.
 - **Changed in review on 2026-12-28.** The spec and the code are current; the tasks below are updated only in short:
   - One script `03-dotnet` replaces `02-dotnetup` and `03-dotnet-tools`, and also sets the user `PATH` and `DOTNET_ROOT` (R3 to R7).
-  - `dotnet sdk check` replaces our own comparison with the release index (R12).
+  - `dotnet sdk check` replaces our own comparison with the release index, which is now read only for a new major version (R12).
   - Profile fragments set the certificate variables; `Invoke-WithEnvironment` is gone.
 - Managed root: `%LOCALAPPDATA%\dotnetup\dotnet`. Executable: `~\.dotnetup\dotnetup.exe`.
 - Baseline on `bc21087`: static 191 passed, unit 143 passed, 0 failed.
@@ -28,8 +28,8 @@
 
 ## Review Focus
 
-1. **A shell without a profile** (install scripts, CI steps): the .NET tools script gets its variables from `dotnetup env script`, not from the caller (Task 2).
-2. **`dotnetup env set` fails:** the script exits 1, the apply stops and the next one retries (Task 2, through `StepProgress`).
+1. **A process started before the install** (the apply itself): the script sets `PATH` and `DOTNET_ROOT` for its own process, not only for the user (Task 2).
+2. **`dotnetup env set` fails:** the script throws, the apply stops and the next one retries (Task 2).
 3. **A download script that is not signed by Microsoft:** it is not run and the apply stops (Task 2).
 4. **Release index or `dotnetup` unavailable:** the check throws, so the previous cache section stays; no false "up to date" (Task 3).
 5. **An update command missing from the machine:** `Update-All` reports that method and runs the rest (Task 4).
@@ -85,44 +85,16 @@ It 'leaves to the SDK what it contains' {
 ### Task 3: Check for newer SDKs and uv tools
 
 **Files:**
-- Create in `home/readonly_Documents/PowerShell/Modules/PackageUpdates/private/`: `Get-DotnetSdkUpdates.ps1`, `Get-UvToolUpdates.ps1`, `Invoke-WithEnvironment.ps1`
-- Modify there: `Read-PackageUpdatesCache.ps1`, `Write-PackageUpdatesCache.ps1`; in `public/`: `Update-PackageUpdatesCache.ps1`, `Check-Updates.ps1`
+- Create in `home/readonly_Documents/PowerShell/Modules/PackageUpdates/private/`: `Get-DotnetSdkUpdates.ps1`, `Get-UvToolUpdates.ps1`
+- Create: `home/dot_profile/tools/vscode.ps1`; modify `uv.ps1` there (the certificate variables)
+- Modify in the module: `Read-PackageUpdatesCache.ps1`, `Write-PackageUpdatesCache.ps1`, `Update-PackageUpdatesCache.ps1`, `Check-Updates.ps1`
 - Test: `tests/windows/PackageUpdates/Checks.Tests.ps1`, `Cache.Tests.ps1`, `CheckUpdates.Tests.ps1`
 
 **Interfaces:**
-- Produces:
-  - `Get-DotnetSdkUpdates` and `Get-UvToolUpdates`: no parameters, return rows `{ Name; Old; New }`; both throw when their source is unavailable.
-  - `Invoke-WithEnvironment([hashtable]$Variables, [scriptblock]$Action)`: sets the process variables, runs the action, and restores or removes them in `finally`.
-  - Cache properties `DotnetSdks` and `UvTools`, JSON keys `dotnetSdks` and `uvTools`.
+- Produces: `Get-DotnetSdkUpdates` and `Get-UvToolUpdates`, without parameters, return rows `{ Name; Old; New }` and throw when their source is unavailable. Cache properties `DotnetSdks` and `UvTools`, JSON keys `dotnetSdks` and `uvTools`.
 
-- [ ] **Step 1: Write the failing tests** in `Checks.Tests.ps1`. The mocked index has 12.0 (`preview`, `sts`, `12.0.100-preview.1`), 11.0 (`active`, `sts`, `11.0.101`), 10.0 (`active`, `lts`, `10.0.405`) and 9.0 (`eol`, `sts`, `9.0.321`). `dotnetup` is a stub function like `dotnet` in that file.
-
-| Test | Tracked SDK specs | Installed | Expected rows |
-|---|---|---|---|
-| `reports lts and latest behind the index` | `lts`, `latest` | 10.0.401, 11.0.100 | `lts` 10.0.401 → 10.0.405; `latest` 11.0.100 → 11.0.101 |
-| `reports a new major version for latest` | `latest` | 10.0.405 | `latest` 10.0.405 → 11.0.101 |
-| `reports nothing when up to date` | `lts`, `latest` | 10.0.405, 11.0.101 | none |
-| `compares a version channel within its version` | `9.0` | 9.0.304, 11.0.101 | `9.0` 9.0.304 → 9.0.321 |
-| `never reports an exact version` | `10.0.401` | 10.0.401 | none |
-| `reports a feature band only for an SDK in that band` | `9.0.3xx`, `10.0.1xx` | 9.0.304, 10.0.103 | `9.0.3xx` 9.0.304 → 9.0.321 |
-| `lists a channel tracked by two repositories once` | `9.0.3xx` twice | 9.0.304 | one row |
-
-  Further tests, by name and assertion:
-  - `throws when the release index is unavailable`: `Invoke-RestMethod` throws, and so does `Get-DotnetSdkUpdates`.
-  - `reads uv rows and skips entry points`: for the output `cowsay v6.0 [latest: 6.1]`, `- cowsay`, the only row is `cowsay` 6.0 → 6.1.
-  - `throws when uv fails`: exit code 2 throws.
-  - `restores the environment, also after an error`: a variable that was set gets its old value back, and one that was not set is gone.
-
-  In `Cache.Tests.ps1`: both sections survive a write and a read; a file without the two keys reads as empty sections. In `CheckUpdates.Tests.ps1`: mock both functions, expect the headers `__DOTNET SDKS__` and `__UV TOOLS__` and five tables instead of three, and assert that a throwing `Get-DotnetSdkUpdates` keeps the previous section.
-
-- [ ] **Step 2: Run** the three files. Expected: the new tests fail with unknown commands or empty sections.
-- [ ] **Step 3: Implement.** Channel rules for `Get-DotnetSdkUpdates`:
-  - Index: `https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json`. For `lts` and `latest` use only entries whose `support-phase` is `active` or `maintenance`.
-  - `Old` is the highest installed stable SDK that belongs to the channel: for `lts` one whose major version is `lts` in the index, for `latest` any. No such SDK means no row.
-  - `N` and `N.0` mean the same channel. The band of `9.0.321` is `9.0.3xx`.
-  - `Get-UvToolUpdates` runs `uv tool list --outdated` inside `Invoke-WithEnvironment @{ UV_SYSTEM_CERTS = '1' }` and matches `^(\S+) v(\S+) \[latest: (\S+)\]`.
-- [ ] **Step 4: Run** the three files. Expected: all pass.
-- [ ] **Step 5: Commit** `feat(updates): check .NET SDKs and uv tools for updates`
+- [x] **Step 1: Write the failing tests:** SDK rows from `dotnet sdk check` in English and Polish; an old SDK whose newer version is installed gives no row; a new major version gives a row, a preview does not; uv rows; both checks throw when their tool fails; both cache sections survive a write and a read.
+- [x] **Step 2: Implement** both checks (R12), the cache sections and the headers `__DOTNET SDKS__` and `__UV TOOLS__`.
 
 ### Task 4: Update commands and `Update-All`
 
@@ -132,7 +104,7 @@ It 'leaves to the SDK what it contains' {
 - Test: `tests/windows/PackageUpdates/Update.Tests.ps1`; create `tests/static/UpdateCoverage.Tests.ps1`
 
 **Interfaces:**
-- Consumes: the checks and `Invoke-WithEnvironment` from Task 3.
+- Consumes: the checks from Task 3.
 - Produces:
   - `Get-UpdateCommands -> [ordered]` method name → command name.
   - `Invoke-BulkUpdate([string]$Title, [string[]]$Items, [scriptblock]$Action, [string]$Section, [scriptblock]$Check)`: `Invoke-ProgressSteps -Verb Updated`; with a section, stores the rows `$Check` returns afterwards and leaves the section alone if `$Check` throws.
@@ -143,9 +115,9 @@ It 'leaves to the SDK what it contains' {
 - [ ] **Step 1: Write the failing unit tests** in `Update.Tests.ps1`, each asserting the recorded native calls:
   - `updates dotnetup, then all SDKs in one call`: `self update --no-progress`, `update --no-progress`, in this order, and the second also runs when the first fails.
   - `keeps what is still outdated in the cache`: after `Update-DotnetSdks`, `DotnetSdks` holds the rows the check returns.
-  - `upgrades all uv tools with the Windows certificates`: `tool upgrade --all`, with `UV_SYSTEM_CERTS` equal to `1` during the call.
+  - `upgrades all uv tools`: `tool upgrade --all`.
   - `upgrades yazi plugins`: `pkg upgrade`.
-  - `updates VS Code extensions with the Windows certificates`: `--update-extensions`, with `NODE_USE_SYSTEM_CA` equal to `1` and `NODE_OPTIONS` containing `--no-deprecation` during the call.
+  - `updates VS Code extensions`: `--update-extensions`.
   - For `Update-All`, with every `Update-*` command mocked: `runs the selected methods in order`, `skips a method that is not selected`, `continues after a command throws and names the method at the end` (`Write-Red` with `Not everything was updated: dotnetup`), `names a method whose item failed without throwing` (the mock sets `$script:UpdateFailed`), `says nothing at the end when all succeeded`.
 - [ ] **Step 2: Write the failing static tests** in `UpdateCoverage.Tests.ps1`. Add `Get-AllowedMethod([string]$Platform)` to `StaticChecks.psm1` and export it; dot-source `Get-UpdateCommands.ps1`.
 
