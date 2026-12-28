@@ -10,4 +10,12 @@ function Get-DotnetSdkUpdates {
     }
     # A repository may pin an old SDK whose newer version is installed too
     $sdks | Where-Object { $_.New -and $_.New -notin $sdks.Old }
+
+    # `dotnet sdk check` says nothing about a new major version. The index lists the newest first
+    $index = Invoke-RestMethod 'https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json' -ErrorAction Stop
+    $newest = ($index.'releases-index' | Where-Object 'support-phase' -EQ 'active' | Select-Object -First 1).'latest-sdk'
+    $current = $sdks.Old | Sort-Object { [version]($_ -replace '-.*') } | Select-Object -Last 1
+    if ($current -and ([version]$newest).Major -gt ([version]($current -replace '-.*')).Major) {
+        [pscustomobject]@{ Name = ".NET $(([version]$newest).Major)"; Old = $current; New = $newest }
+    }
 }

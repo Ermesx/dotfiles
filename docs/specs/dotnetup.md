@@ -85,7 +85,9 @@ source is named.
 - **R11** `check-updates.ps1.tmpl` adds the selected methods to `$Global:PackageUpdatesDeclared`; `Update-All` reads
   them there.
 - **R12** `Check-Updates` and its cache get two sections, `.NET SDKs` and `uv tools`:
-  - SDKs: the rows of `dotnet sdk check` that name a newer version. It reports a newer patch, not a new major version.
+  - SDKs: the rows of `dotnet sdk check` that name a newer version. It does not report a new major
+    version, so one more row compares the newest installed major version with the newest supported one in Microsoft's
+    release index.
   - uv tools: the rows of `uv tool list --outdated`, for every installed tool, declared or not, as with .NET tools.
   - A cache file written before this change reads as empty new sections.
 - **R13** A static test fails when a Windows or global method of the schema has neither a command in `Update-All`

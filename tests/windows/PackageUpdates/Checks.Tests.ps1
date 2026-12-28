@@ -170,6 +170,32 @@ Describe 'PackageUpdates checks' {
         }
 
         Context 'Get-DotnetSdkUpdates' {
+            BeforeAll {
+                Mock Invoke-RestMethod {
+                    @{
+                        'releases-index' = @(
+                            @{ 'support-phase' = 'preview'; 'latest-sdk' = '12.0.100-preview.1' }
+                            @{ 'support-phase' = 'active'; 'latest-sdk' = '11.0.101' }
+                            @{ 'support-phase' = 'active'; 'latest-sdk' = '10.0.405' }
+                        )
+                    }
+                }
+            }
+
+            It 'reports a new major version, but not a preview' {
+                Mock dotnet {
+                    $global:LASTEXITCODE = 0
+                    '9.0.321       .NET 9.0 is out of support.', '10.0.405      Up to date.'
+                }
+
+                $rows = @(Get-DotnetSdkUpdates)
+
+                $rows.Count | Should -Be 1
+                $rows[0].Name | Should -Be '.NET 11'
+                $rows[0].Old | Should -Be '10.0.405'
+                $rows[0].New | Should -Be '11.0.101'
+            }
+
             It 'reports only the SDKs with a newer version, in <Language>' -ForEach @(
                 @{ Language = 'English'; Patch = 'Patch 10.0.405 is available.'; Current = 'Up to date.'; Unsupported = '.NET 9.0 is out of support.' }
                 @{ Language = 'Polish'; Patch = 'Poprawka 10.0.405 jest dostępna.'; Current = 'Aktualne.'; Unsupported = 'Platforma .NET 9.0 nie jest już wspierana.' }
@@ -194,7 +220,7 @@ Describe 'PackageUpdates checks' {
             It 'leaves out an old SDK whose newer version is installed too' {
                 Mock dotnet {
                     $global:LASTEXITCODE = 0
-                    '10.0.401      Patch 10.0.405 is available.', '10.0.405      Up to date.'
+                    '10.0.401      Patch 10.0.405 is available.', '10.0.405      Up to date.', '11.0.101      Up to date.'
                 }
 
                 Get-DotnetSdkUpdates | Should -BeNullOrEmpty
