@@ -14,5 +14,7 @@ function Read-PackageUpdatesCache {
         Apps = @($data.apps | Where-Object { $_ })
         Modules = @($data.modules | Where-Object { $_ })
         DotnetTools = @($data.dotnetTools | Where-Object { $_ })
+        DotnetSdks = @($data.dotnetSdks | Where-Object { $_ })
+        UvTools = @($data.uvTools | Where-Object { $_ })
     }
 }

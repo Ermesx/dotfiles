@@ -29,6 +29,8 @@ Describe 'Update-PackageUpdatesCache and Check-Updates' {
             Mock Get-ScoopAppUpdates { [pscustomobject]@{ Name = 'git'; Old = '2.50'; New = '2.51' } }
             Mock Get-ModuleUpdates { [pscustomobject]@{ Name = 'PSfzf'; Old = '2.6.0'; New = '2.7.0' } }
             Mock Get-DotnetToolUpdates { [pscustomobject]@{ Name = 'dotnet-ef'; Old = '9.0.10'; New = '10.0.0' } }
+            Mock Get-DotnetSdkUpdates { [pscustomobject]@{ Name = 'lts'; Old = '10.0.401'; New = '10.0.405' } }
+            Mock Get-UvToolUpdates { [pscustomobject]@{ Name = 'cowsay'; Old = '6.0'; New = '6.1' } }
             Mock Write-Green { }
             Mock Write-PrettyTable { }
             Mock Write-Host { }
@@ -46,6 +48,8 @@ Describe 'Update-PackageUpdatesCache and Check-Updates' {
                 @($cache.Apps).Count | Should -Be 1
                 @($cache.Modules).Count | Should -Be 1
                 @($cache.DotnetTools).Count | Should -Be 1
+                @($cache.DotnetSdks).Name | Should -Be @('lts')
+                @($cache.UvTools).Name | Should -Be @('cowsay')
                 ((Get-Date) - $cache.LastRun).TotalMinutes | Should -BeLessThan 1
             }
 
@@ -98,6 +102,20 @@ Describe 'Update-PackageUpdatesCache and Check-Updates' {
                 @($cache.DotnetTools).Name | Should -Be @('dotnet-ef')
             }
 
+            It 'keeps the previous SDK section when its check throws' {
+                Write-PackageUpdatesCache -Cache ([pscustomobject]@{
+                    LastRun = (Get-Date).AddHours(-5)
+                    DotnetSdks = @([pscustomobject]@{ Name = 'latest'; Old = '11.0.100'; New = '11.0.101' })
+                })
+                Mock Get-DotnetSdkUpdates { throw 'offline' }
+
+                Update-PackageUpdatesCache -Declared $d | Should -BeTrue
+
+                $cache = Read-PackageUpdatesCache
+                @($cache.DotnetSdks).Name | Should -Be @('latest')
+                @($cache.UvTools).Name | Should -Be @('cowsay')
+            }
+
             It 'still checks when scoop update fails' {
                 Mock scoop { $global:LASTEXITCODE = 1 }
 
@@ -147,8 +165,10 @@ Describe 'Update-PackageUpdatesCache and Check-Updates' {
                 Should -Invoke Get-DotnetToolUpdates -Times 1 -Exactly
                 Should -Invoke Write-Green -ParameterFilter { $Text -eq '__APPS__' }
                 Should -Invoke Write-Green -ParameterFilter { $Text -eq '__MODULES__' }
+                Should -Invoke Write-Green -ParameterFilter { $Text -eq '__DOTNET SDKS__' }
                 Should -Invoke Write-Green -ParameterFilter { $Text -eq '__DOTNET TOOLS__' }
-                Should -Invoke Write-PrettyTable -Times 3 -Exactly
+                Should -Invoke Write-Green -ParameterFilter { $Text -eq '__UV TOOLS__' }
+                Should -Invoke Write-PrettyTable -Times 5 -Exactly
             }
         }
     }

@@ -9,6 +9,7 @@ Describe 'After installing dotfiles' {
         $view = '{{ includeTemplate "packages.tmpl" . }}' | chezmoi @sourceArgs execute-template | ConvertFrom-Json
         $apps = @($view.scoop | Where-Object { $_ } | ForEach-Object { ($_ -split '/')[-1] })
         $modules = @($view.modules | Where-Object { $_ })
+        $channels = @($view.dotnetup | Where-Object { $_ })
         $tools = @($view.dotnet_tools | Where-Object { $_ })
         $extensions = @($view.vscode_extensions | Where-Object { $_ })
         # uv tool list prints the package name without its extras
@@ -35,6 +36,31 @@ Describe 'After installing dotfiles' {
     Context 'Modules' {
         It 'should have installed <_>' -ForEach $modules {
             $installedModules | Should -Contain $_
+        }
+    }
+
+    if ($channels) {
+        Context '.NET SDKs' {
+            BeforeAll {
+                $dotnetSdks = & "$HOME\.dotnetup\dotnetup.exe" list --format json | ConvertFrom-Json
+                $managedRoot = "$env:LOCALAPPDATA\dotnetup\dotnet"
+            }
+
+            It 'should track the channel <_>' -ForEach $channels {
+                $dotnetSdks.installSpecs | Where-Object component -EQ 'SDK' | ForEach-Object versionOrChannel | Should -Contain $_
+            }
+
+            It 'should have only valid installations' {
+                $dotnetSdks.installations | Should -Not -BeNullOrEmpty
+                $dotnetSdks.installations | Where-Object { -not $_.isValid } | Should -BeNullOrEmpty
+            }
+
+            It 'should set the user PATH and DOTNET_ROOT to the managed root' {
+                $userPath = [Environment]::GetEnvironmentVariable('PATH', 'User') -split ';'
+                $userPath | Should -Contain $managedRoot
+                $userPath | Should -Contain "$HOME\.dotnetup"
+                [Environment]::GetEnvironmentVariable('DOTNET_ROOT', 'User') | Should -Be $managedRoot
+            }
         }
     }
 

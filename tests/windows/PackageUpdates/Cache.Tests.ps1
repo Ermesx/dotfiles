@@ -22,6 +22,8 @@ Describe 'PackageUpdates cache' {
                 @($cache.Apps).Count | Should -Be 0
                 @($cache.Modules).Count | Should -Be 0
                 @($cache.DotnetTools).Count | Should -Be 0
+                @($cache.DotnetSdks).Count | Should -Be 0
+                @($cache.UvTools).Count | Should -Be 0
             }
 
             It 'returns empty data for <Name> content' -ForEach @(
@@ -44,6 +46,8 @@ Describe 'PackageUpdates cache' {
                     Apps        = @([pscustomobject]@{ Name = 'git'; Old = '2.50'; New = '2.51' })
                     Modules     = @()
                     DotnetTools = @()
+                    DotnetSdks  = @([pscustomobject]@{ Name = 'lts'; Old = '10.0.401'; New = '10.0.405' })
+                    UvTools     = @([pscustomobject]@{ Name = 'cowsay'; Old = '6.0'; New = '6.1' })
                 })
 
                 $cache = Read-PackageUpdatesCache
@@ -53,6 +57,20 @@ Describe 'PackageUpdates cache' {
                 $cache.Apps[0].Name | Should -Be 'git'
                 $cache.Apps[0].New | Should -Be '2.51'
                 @($cache.Modules).Count | Should -Be 0
+                @($cache.DotnetSdks).Count | Should -Be 1
+                $cache.DotnetSdks[0].New | Should -Be '10.0.405'
+                @($cache.UvTools).Count | Should -Be 1
+                $cache.UvTools[0].Name | Should -Be 'cowsay'
+            }
+
+            It 'reads a file without the SDK and uv sections as empty sections' {
+                Set-Content -Path $script:CacheFile -Value '{ "lastRun": "2026-11-20T10:00:00", "apps": [{ "Name": "git" }] }'
+
+                $cache = Read-PackageUpdatesCache
+
+                @($cache.Apps).Name | Should -Be @('git')
+                @($cache.DotnetSdks).Count | Should -Be 0
+                @($cache.UvTools).Count | Should -Be 0
             }
         }
 

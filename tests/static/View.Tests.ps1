@@ -27,7 +27,7 @@ Describe 'packages view' {
         $view.profiles | Should -Contain 'base'
         $view.profiles | Should -Contain 'shell'
         $view.scoop | Should -Contain 'starship'
-        $view.scoop | Should -Not -Contain 'dotnet-sdk'
+        $view.scoop | Should -Not -Contain 'nodejs'
         $view.modules | Should -Contain 'PSfzf'
         $view.modules | Should -Not -Contain 'Pester'
     }
@@ -38,6 +38,23 @@ Describe 'packages view' {
         $shell = Get-PackagesView -Source $root -Data @{ profiles = @('shell') }
         $shell.yazi_plugins | Should -Contain 'yazi-rs/plugins:full-border'
         $shell.dotnet_tools | Should -BeNullOrEmpty
+    }
+
+    It 'lists the .NET SDK channels and labels the tool, not the channels' {
+        $sdk = Get-PackagesView -Source $root -Data @{ profiles = @('sdk') }
+        $sdk.dotnetup | Should -Be @('lts', 'latest')
+        $sdk.tools | Should -Contain 'dotnetup'
+        $sdk.tools | Should -Not -Contain 'lts'
+
+        $shell = Get-PackagesView -Source $root -Data @{ profiles = @('shell') }
+        $shell.dotnetup | Should -BeNullOrEmpty
+        $shell.tools | Should -Not -Contain 'dotnetup'
+    }
+
+    It 'no longer lists what dotnetup or the SDK replaces' {
+        foreach ($removed in 'dotnet-sdk', 'dotnet-core-uninstall', 'dotnet-dev-certs', 'dotnet-user-secrets') {
+            $full.tools | Should -Not -Contain $removed
+        }
     }
 
     It 'lists uv tools with their extras only when picked in ai' {

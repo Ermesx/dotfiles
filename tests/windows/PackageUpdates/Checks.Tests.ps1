@@ -8,13 +8,16 @@ BeforeDiscovery {
 Describe 'PackageUpdates checks' {
 
     BeforeAll {
-        # Scoop is not on the host and dotnet may be missing; Mock needs a command to replace
+        # Scoop is not on the host and the others may be missing; Mock needs a command to replace
         function global:scoop { }
         function global:dotnet { }
+        function global:dotnetup { }
+        function global:uv { }
     }
 
     AfterAll {
-        Remove-Item function:global:scoop, function:global:dotnet -ErrorAction SilentlyContinue
+        Remove-Item function:global:scoop, function:global:dotnet, function:global:dotnetup, function:global:uv `
+            -ErrorAction SilentlyContinue
     }
 
     InModuleScope PackageUpdates {
@@ -81,6 +84,12 @@ Describe 'PackageUpdates checks' {
                 "$($rows[0].New)" | Should -Be '2.7.0'
             }
 
+            It 'throws when the Gallery is unavailable' {
+                Mock Find-Module { throw 'Gallery down' }
+
+                { Get-ModuleUpdates -Names 'PSfzf' } | Should -Throw 'Gallery down'
+            }
+
             It 'queries the Gallery only for installed declared modules' {
                 Get-ModuleUpdates -Names 'PSfzf', 'posh-git', 'Pester' | Out-Null
 
@@ -99,16 +108,17 @@ Describe 'PackageUpdates checks' {
                 }
             }
 
-            It 'returns nothing when the request fails' {
+            It 'throws when NuGet is unavailable' {
                 Mock Invoke-RestMethod { throw 'offline' }
 
-                Get-NuGetLatestStableVersion -Id 'dotnet-ef' | Should -BeNullOrEmpty
+                { Get-NuGetLatestStableVersion -Id 'dotnet-ef' } | Should -Throw 'offline'
             }
         }
 
         Context 'Get-DotnetToolUpdates' {
             BeforeAll {
                 Mock dotnet {
+                    $global:LASTEXITCODE = 0
                     '{"version":1,"data":[{"packageId":"dotnet-ef","version":"9.0.10"},{"packageId":"refitter","version":"1.6.5"},{"packageId":"upgrade-assistant","version":"1.0.518"}]}'
                 }
                 Mock Get-NuGetLatestStableVersion {
@@ -128,16 +138,128 @@ Describe 'PackageUpdates checks' {
                 "$($rows[0].New)" | Should -Be '10.0.0'
             }
 
-            It 'still reports the others when NuGet fails for one tool' {
+            It 'asks NuGet about every installed tool' {
                 Get-DotnetToolUpdates | Out-Null
 
                 Should -Invoke Get-NuGetLatestStableVersion -Times 3 -Exactly
+            }
+
+            It 'compares a prerelease by its number and still reports the others' {
+                Mock dotnet {
+                    $global:LASTEXITCODE = 0
+                    '{"version":1,"data":[{"packageId":"dotnet-ef","version":"9.0.0-preview.1"},{"packageId":"upgrade-assistant","version":"1.0.518"}]}'
+                }
+
+                $rows = @(Get-DotnetToolUpdates)
+
+                $rows.Name | Should -Be @('dotnet-ef', 'upgrade-assistant')
+                $rows[0].Old | Should -Be '9.0.0-preview.1'
+            }
+
+            It 'throws when dotnet fails' {
+                Mock dotnet { $global:LASTEXITCODE = 1 }
+
+                { Get-DotnetToolUpdates } | Should -Throw '*exit code 1*'
             }
 
             It 'lists the global tools as JSON' {
                 Get-DotnetToolUpdates | Out-Null
 
                 Should -Invoke dotnet -ParameterFilter { ($args -join ' ') -eq 'tool list -g --format json' }
+            }
+        }
+
+        Context 'Get-DotnetSdkUpdates' {
+            BeforeAll {
+                Mock Invoke-RestMethod {
+                    @{
+                        'releases-index' = @(
+                            @{ 'support-phase' = 'preview'; 'latest-sdk' = '12.0.100-preview.1' }
+                            @{ 'support-phase' = 'active'; 'latest-sdk' = '11.0.101' }
+                            @{ 'support-phase' = 'active'; 'latest-sdk' = '10.0.405' }
+                        )
+                    }
+                }
+            }
+
+            It 'reports a new major version, but not a preview' {
+                Mock dotnet {
+                    $global:LASTEXITCODE = 0
+                    '9.0.321       .NET 9.0 is out of support.', '10.0.405      Up to date.'
+                }
+
+                $rows = @(Get-DotnetSdkUpdates)
+
+                $rows.Count | Should -Be 1
+                $rows[0].Name | Should -Be '.NET 11'
+                $rows[0].Old | Should -Be '10.0.405'
+                $rows[0].New | Should -Be '11.0.101'
+            }
+
+            It 'reports only the SDKs with a newer version, in <Language>' -ForEach @(
+                @{ Language = 'English'; Patch = 'Patch 10.0.405 is available.'; Current = 'Up to date.'; Unsupported = '.NET 9.0 is out of support.' }
+                @{ Language = 'Polish'; Patch = 'Poprawka 10.0.405 jest dostępna.'; Current = 'Aktualne.'; Unsupported = 'Platforma .NET 9.0 nie jest już wspierana.' }
+            ) {
+                Mock dotnet {
+                    $global:LASTEXITCODE = 0
+                    '.NET SDKs:', 'Version       Status', '-----------------------'
+                    "9.0.321       $Unsupported"
+                    "10.0.401      $Patch"
+                    "11.0.101      $Current"
+                    "Microsoft.NETCore.App      10.0.12      $($Patch -replace '405', '16')"
+                }
+
+                $rows = @(Get-DotnetSdkUpdates)
+
+                $rows.Count | Should -Be 1
+                $rows[0].Old | Should -Be '10.0.401'
+                $rows[0].New | Should -Be '10.0.405'
+                Should -Invoke dotnet -ParameterFilter { ($args -join ' ') -eq 'sdk check' }
+            }
+
+            It 'leaves out an old SDK whose newer version is installed too' {
+                Mock dotnet {
+                    $global:LASTEXITCODE = 0
+                    '10.0.401      Patch 10.0.405 is available.', '10.0.405      Up to date.', '11.0.101      Up to date.'
+                }
+
+                Get-DotnetSdkUpdates | Should -BeNullOrEmpty
+            }
+
+            It 'throws when dotnet fails' {
+                Mock dotnet { $global:LASTEXITCODE = 1 }
+
+                { Get-DotnetSdkUpdates } | Should -Throw '*exit code 1*'
+            }
+        }
+
+        Context 'Get-UvToolUpdates' {
+            It 'reads uv rows and skips entry points' {
+                Mock uv {
+                    $global:LASTEXITCODE = 0
+                    'cowsay v6.0 [latest: 6.1]'
+                    '- cowsay'
+                }
+
+                $rows = @(Get-UvToolUpdates)
+
+                $rows.Count | Should -Be 1
+                $rows[0].Name | Should -Be 'cowsay'
+                $rows[0].Old | Should -Be '6.0'
+                $rows[0].New | Should -Be '6.1'
+                Should -Invoke uv -ParameterFilter { ($args -join ' ') -eq 'tool list --outdated' }
+            }
+
+            It 'throws when uv fails' {
+                Mock uv { $global:LASTEXITCODE = 2 }
+
+                { Get-UvToolUpdates } | Should -Throw '*exit code 2*'
+            }
+
+            It 'throws when uv is missing' {
+                Mock uv { & 'missing-on-this-machine' }
+
+                { Get-UvToolUpdates } | Should -Throw '*missing-on-this-machine*'
             }
         }
     }

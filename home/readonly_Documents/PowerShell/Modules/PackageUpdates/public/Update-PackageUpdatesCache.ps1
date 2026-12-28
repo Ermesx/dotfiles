@@ -33,7 +33,9 @@ function Update-PackageUpdatesCache {
         $checks = [ordered]@{
             Apps = { Get-ScoopAppUpdates -Names $Declared.Apps }
             Modules = { Get-ModuleUpdates -Names $Declared.Modules }
+            DotnetSdks = { Get-DotnetSdkUpdates }
             DotnetTools = { Get-DotnetToolUpdates }
+            UvTools = { Get-UvToolUpdates }
         }
         foreach ($check in $checks.GetEnumerator()) {
             try {

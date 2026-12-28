@@ -1,5 +1,5 @@
-# Scoop apps and modules declared in packages.yaml; Check-Updates and Update-* (module PackageUpdates)
-# touch only these. .NET tools are not listed: every installed global tool is checked and updated.
+# What packages.yaml declares for Check-Updates and Update-* (module PackageUpdates). They touch only these
+# Scoop apps and modules; of every other method everything installed is updated, so its items are not listed.
 $Global:PackageUpdatesDeclared = @{
 {{- $v := includeTemplate "packages.tmpl" . | fromJson }}
     Apps = @(
@@ -9,6 +9,12 @@ $Global:PackageUpdatesDeclared = @{
     Modules = @(
 {{- range $v.modules }}
         {{ . | squote }}{{ end }}
+    )
+    # Methods with a selected item; Update-All skips the others
+    Methods = @(
+{{- range list "scoop" "modules" "dotnetup" "dotnet_tools" "uv_tools" "yazi_plugins" "vscode_extensions" }}
+{{- if index $v . }}
+        {{ . | squote }}{{ end }}{{ end }}
     )
 }
 

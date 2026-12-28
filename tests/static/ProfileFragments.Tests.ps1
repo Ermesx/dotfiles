@@ -92,7 +92,7 @@ Describe 'update check and user setup' {
         $rendered = (Get-RenderedTemplate -Source $root -Path 'home/dot_profile/check-updates.ps1.tmpl' -Data @{ profiles = @('shell') }) -join "`n"
 
         $rendered | Should -Match "'starship'"
-        $rendered | Should -Not -Match "'dotnet-sdk'"
+        $rendered | Should -Not -Match "'nodejs'"
     }
 
     It 'skips the WSL part of Complete-UserSetup without a distro' {

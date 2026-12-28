@@ -7,18 +7,17 @@
 #   method     how the items are installed (listed per platform below)
 packages:
 
-  # methods: dotnet_tools (dotnet tool install -g), uv_tools (uv tool install; <pkg>[<extra>,...]), yazi_plugins (ya pkg add)
+  # methods: dotnetup (dotnetup sdk install <channel>), dotnet_tools (dotnet tool install -g), uv_tools (uv tool install; <pkg>[<extra>,...]), yazi_plugins (ya pkg add)
   global:
     profiles:
       shell:
         yazi_plugins: [yazi-rs/plugins:full-border]
       sdk:
+        dotnetup: [lts, latest]
         dotnet_tools:
           - dotnet-ef
           - dotnet-reportgenerator-globaltool
           - dotnet-outdated-tool
-          - dotnet-user-secrets
-          - dotnet-dev-certs
           - gitversion.tool
           - dotnet-coverage
           - dotnet-trace
@@ -81,8 +80,6 @@ packages:
         modules: [Terminal-Icons, PSfzf, posh-git]
       sdk:
         scoop:
-          - dotnet-sdk
-          - dotnet-core-uninstall
           - nodejs
           - python
           - extras/mkcert

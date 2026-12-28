@@ -17,6 +17,7 @@ function Invoke-PackageUpdateLoop {
         -Name { param($row) $row.Name } `
         -Detail { param($row) "$($row.Old) → $($row.New)" } `
         -Action { param($row) & $Update $row.Name }
+    if ($result.Failed) { $script:UpdateFailed = $true }
 
     $cache = Read-PackageUpdatesCache
     # ForEach-Object: `.Item` on the array would hit its indexer, not the items

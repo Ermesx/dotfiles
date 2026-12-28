@@ -23,7 +23,7 @@ Describe 'install scripts follow the selection' {
         foreach ($app in 'extras/vscode', 'delta', 'less', 'jq', 'starship') {
             $out | Should -Match "(?m)^\s*'$([regex]::Escape($app))'\s*$"
         }
-        $out | Should -Not -Match "'dotnet-sdk'"
+        $out | Should -Not -Match "'nodejs'"
         $out | Should -Not -Match "'extras/rider'"
     }
 
@@ -58,7 +58,7 @@ Describe 'install scripts follow the selection' {
         $modules | Should -Match 'PSfzf'
         $modules | Should -Not -Match 'Pester'
 
-        Get-RenderedScript 'run_onchange_before_03-dotnet-tools.ps1.tmpl' -Data $data | Should -Not -Match 'dotnet tool install'
+        Get-RenderedScript 'run_onchange_before_03-dotnet.ps1.tmpl' -Data $data | Should -Not -Match 'dotnet tool install'
     }
 
     It 'installs the VS Code extensions of the selection' {
@@ -148,7 +148,7 @@ Describe 'install scripts use StepProgress' {
 
     It 'imports the module, calls Invoke-ProgressSteps and exits on failure in <_>' -ForEach @(
         'run_onchange_before_01-scoop.ps1.tmpl', 'run_onchange_before_02-modules.ps1.tmpl',
-        'run_onchange_before_03-dotnet-tools.ps1.tmpl', 'run_onchange_before_05-uv-tools.ps1.tmpl',
+        'run_onchange_before_03-dotnet.ps1.tmpl', 'run_onchange_before_05-uv-tools.ps1.tmpl',
         'run_once_after_yazi-plugins.ps1.tmpl') {
         $out = Get-RenderedScript $_
 
@@ -200,7 +200,7 @@ Describe 'install scripts use StepProgress' {
 
     It 'bakes no absolute path into <_>' -ForEach @(
         'run_onchange_before_01-scoop.ps1.tmpl', 'run_onchange_before_02-modules.ps1.tmpl',
-        'run_onchange_before_03-dotnet-tools.ps1.tmpl', 'run_onchange_before_05-uv-tools.ps1.tmpl',
+        'run_onchange_before_03-dotnet.ps1.tmpl', 'run_onchange_before_05-uv-tools.ps1.tmpl',
         'run_once_after_yazi-plugins.ps1.tmpl') {
         # A drive letter not preceded by a letter, so that https:// is not one
         Get-RenderedScript $_ | Should -Not -Match '(?<![A-Za-z])[A-Za-z]:[\\/]'

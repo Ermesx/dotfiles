@@ -128,6 +128,6 @@ the working copy; without it the *installed* copy from `~/Documents` would be te
 test files enforce it with `#Requires`. The `*.Tests.ps1` files directly in `tests/windows` check a finished install
 and run after apply only.
 
-The `PackageUpdates` tests mock `scoop`, `dotnet`, the Gallery and NuGet; real updates are checked in the VM. The
-admin-setup tests mock `wsl`, `ssh-add`, the service and the registry, and run the aggregate against stub item
-scripts; the real admin scripts run only in the VM.
+The `PackageUpdates` tests mock `scoop`, `dotnet`, `dotnetup`, `uv`, `ya`, `code`, the Gallery, NuGet and Microsoft's
+.NET release index; real updates are checked in the VM. The admin-setup tests mock `wsl`, `ssh-add`, the service and
+the registry, and run the aggregate against stub item scripts; the real admin scripts run only in the VM.
