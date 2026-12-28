@@ -53,16 +53,17 @@ source is named.
 
 ### Installation
 
-- **R3** `run_onchange_before_02-dotnetup.ps1.tmpl` runs before `03-dotnet-tools`, reports through `StepProgress` and
-  renders empty without a channel. A failed step exits 1.
-- **R4** If `~\.dotnetup\dotnetup.exe` is missing: download `https://aka.ms/dotnetup/get-dotnetup.ps1` to a temporary
-  file, check its signature (D3), run it.
+- **R3** One script, `run_onchange_before_03-dotnet.ps1.tmpl`, installs `dotnetup`, the SDKs and the global tools, in
+  this order. SDKs and tools report through `StepProgress`. It renders empty without a channel and a tool. A failed SDK
+  or tool exits 1.
+- **R4** If `~\.dotnetup\dotnetup.exe` is missing: download `https://aka.ms/dotnetup/get-dotnetup.ps1`, check its
+  signature (D3), run it.
 - **R5** Install each declared channel that is not tracked yet, with
   `dotnetup sdk install <channel> --interactive false --no-progress`.
-- **R6** Before the first SDK, run `dotnetup env set shell --shell pwsh`. If it succeeded, put the managed root first in
-  the user `PATH`, once, keeping the other entries and the value unexpanded, and then set the user `DOTNET_ROOT`. The
-  system scope and `MSBuildSDKsPath` are never written.
-- **R7** `03-dotnet-tools`, which loads no profile, takes its variables from `dotnetup env script --dotnet --shell pwsh` (F9).
+- **R6** Before the first SDK, run `dotnetup env set shell --shell pwsh`. Then put the managed root first in the user
+  `PATH` if it is not there, keeping the value unexpanded, and set the user `DOTNET_ROOT`. The system scope and
+  `MSBuildSDKsPath` are never written.
+- **R7** The script sets both variables for its own process too, because it started before the install.
 - **R8** `home/dot_profile/tools/dotnet-sdk.ps1` becomes `dotnetup.ps1`; its content does not change.
 
 ### Updates (module `PackageUpdates`)
@@ -76,17 +77,15 @@ source is named.
   | `Update-YaziPlugins` | `ya pkg upgrade` |
   | `Update-VSCodeExtensions` | `code --update-extensions` |
 
-  The uv and VS Code commands trust the Windows certificate store for the time of the call, as their install scripts
-  do; without it they fail behind the proxy at work.
+  `uv` and `code` trust the Windows certificate store through variables in their profile fragments
+  (`home/dot_profile/tools/`); without them they fail behind the proxy at work.
 - **R10** `Update-All` runs, in this order, `Update-Apps`, `Update-Modules`, `Update-DotnetSdks`,
   `Update-DotnetTools`, `Update-UvTools`, `Update-YaziPlugins`, `Update-VSCodeExtensions`. A method with no selected
   item is skipped. A failure in one does not stop the next, and the end names the methods that failed.
 - **R11** `check-updates.ps1.tmpl` adds the selected methods to `$Global:PackageUpdatesDeclared`; `Update-All` reads
   them there.
 - **R12** `Check-Updates` and its cache get two sections, `.NET SDKs` and `uv tools`:
-  - SDKs: one row per tracked SDK channel whose newest installed version is older than the newest one in Microsoft's
-    release index. `lts` and `latest` compare across major versions, `N.0` within its version. An exact version is
-    never a row. A feature band (`9.0.3xx`) is a row only if the index's newest SDK is in that band.
+  - SDKs: the rows of `dotnet sdk check` that name a newer version. It reports a newer patch, not a new major version.
   - uv tools: the rows of `uv tool list --outdated`, for every installed tool, declared or not, as with .NET tools.
   - A cache file written before this change reads as empty new sections.
 - **R13** A static test fails when a Windows or global method of the schema has neither a command in `Update-All`
@@ -101,8 +100,7 @@ source is named.
 
 ## Tests
 
-- **Static:** schema and view (R1, R2); the rendered script, its order, and that it renders empty without `sdk` (R3 to
-  R7); update coverage (R13). Tests that use `dotnet-sdk` as an example move to
+- **Static:** schema and view (R1, R2); the rendered script, its order, and that it renders empty without `sdk` (R3 to R7); update coverage (R13). Tests that use `dotnet-sdk` as an example move to
   another item.
 - **Unit**, with `dotnetup`, `uv`, `ya`, `code` and the release index mocked: every new command, the rows of R12, and
   `Update-All` with its order, skipping, and continuing after a failure.
@@ -124,7 +122,7 @@ source is named.
 
 | Risk | Response |
 |---|---|
-| `dotnetup` is a preview; commands or the configuration format may change | The dependency is limited to two install scripts and one update command. The fallback is Scoop's `dotnet-sdk` |
+| `dotnetup` is a preview; commands or the configuration format may change | The dependency is limited to one install script and one update command. The fallback is Scoop's `dotnet-sdk` |
 | A machine-wide .NET on the system `PATH` hides the SDKs from programs started from the Start menu | Documented; the entry is removed by hand |
 | `DOTNET_ROOT` applies to every .NET application of the user | 64-bit runtimes they need are added with `dotnetup runtime install`; for 32-bit applications the user sets `DOTNET_ROOT(x86)` |
 | The apply runs while Scoop's SDK is still installed | SDK 9 and 10 builds fail while its `MSBuildSDKsPath` exists (F6): uninstall the Scoop SDK |

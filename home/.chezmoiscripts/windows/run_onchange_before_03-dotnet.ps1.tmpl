@@ -1,0 +1,53 @@
+{{- $v := includeTemplate "packages.tmpl" . | fromJson -}}
+{{- if or $v.dotnetup $v.dotnet_tools }}
+Import-Module "$env:CHEZMOI_SOURCE_DIR/readonly_Documents/PowerShell/Modules/StepProgress/StepProgress.psd1" -ErrorAction Stop
+
+$dotnetup = "$HOME\.dotnetup\dotnetup.exe"
+$dotnetRoot = "$env:LOCALAPPDATA\dotnetup\dotnet"
+
+if (-not (Test-Path $dotnetup)) {
+    Write-Host "► Installing dotnetup" -ForegroundColor Cyan
+    $installer = "$env:TEMP\get-dotnetup.ps1"
+    Invoke-WebRequest 'https://aka.ms/dotnetup/get-dotnetup.ps1' -OutFile $installer
+    # The script checks its download against a checksum from the same server; only the signature proves the origin
+    $signature = Get-AuthenticodeSignature $installer
+    if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation,') {
+        throw 'get-dotnetup.ps1 has no valid Microsoft signature'
+    }
+    & $installer
+}
+
+Write-Host "► Setting PATH and DOTNET_ROOT" -ForegroundColor Cyan
+# In PowerShell, ahead of a machine-wide .NET. First, because it removes the user's DOTNET_ROOT
+& $dotnetup env set shell --shell pwsh
+# For programs started from the Start menu. Not [Environment] for PATH: it would expand the %variables% in it
+$userPath = (Get-Item 'HKCU:\Environment').GetValue('PATH', '', 'DoNotExpandEnvironmentNames')
+if ($dotnetRoot -notin ($userPath -split ';')) {
+    Set-ItemProperty 'HKCU:\Environment' -Name PATH -Value "$dotnetRoot;$userPath" -Type ExpandString
+}
+[Environment]::SetEnvironmentVariable('DOTNET_ROOT', $dotnetRoot, 'User')
+# This process started before the install
+$env:PATH = "$dotnetRoot;$env:PATH"
+$env:DOTNET_ROOT = $dotnetRoot
+
+$installed = @((& $dotnetup list --format json | ConvertFrom-Json).installSpecs | Where-Object component -EQ 'SDK' | ForEach-Object versionOrChannel)
+$result = Invoke-ProgressSteps -Title 'Installing .NET SDKs' -Items @(
+{{- range $v.dotnetup }}
+    {{ . | squote }}
+{{- end }}
+) -IsPresent { param($channel) $channel -in $installed } -Action { param($channel) & $dotnetup sdk install $channel --interactive false --no-progress }
+# The tools need an SDK
+if ($result.Failed) { exit 1 }
+
+# This process runs before the profile does, so the banner switch has to be set here as well
+$env:DOTNET_NOLOGO = '1'
+
+$installed = @((dotnet tool list -g --format json | ConvertFrom-Json).data | ForEach-Object packageId)
+$result = Invoke-ProgressSteps -Title 'Installing .NET tools' -Items @(
+{{- range $v.dotnet_tools }}
+    {{ . | squote }}
+{{- end }}
+) -IsPresent { param($tool) $tool -in $installed } -Action { param($tool) dotnet tool install -g $tool }
+
+exit (Get-ProgressExitCode $result)
+{{ end }}

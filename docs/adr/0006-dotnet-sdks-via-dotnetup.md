@@ -49,8 +49,7 @@ all .NET SDKs into one root, `%LOCALAPPDATA%\dotnetup\dotnet`. `packages.yaml` d
 - `dotnetup env set` and `dotnetup env clear` remove the user `DOTNET_ROOT`; the install script sets it after its own
   `env set`.
 - **`dotnetup` is a public preview.** Its commands and configuration format may change. I accept this because little
-  depends on it: two install scripts and the update module. The fallback is Scoop's SDK app, with one SDK at a time.
-- A process that loads no profile, such as an install script, takes its variables from `dotnetup env script`.
+  depends on it: one install script and the update module. The fallback is Scoop's SDK app, with one SDK at a time.
 - `dotnet dev-certs` and `dotnet user-secrets` come with the SDK, so their separate tool packages are not declared.
 
 ## When to revisit

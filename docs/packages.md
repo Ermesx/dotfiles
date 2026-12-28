@@ -91,8 +91,9 @@
 - A method with no selected item is skipped. A failure does not stop the next method; the end names the methods that
   failed.
 - `wsl` has no command: the item names a distro, and its packages are updated inside it.
-- `Check-Updates` lists outdated apps, modules, .NET SDKs, .NET tools and uv tools. It does not cover runtimes, yazi
-  plugins and VS Code extensions.
+- `Check-Updates` lists outdated apps, modules, .NET SDKs, .NET tools and uv tools. SDKs come from `dotnet sdk check`,
+  which reports a newer patch, not a new major version; `Update-All` installs both. Runtimes, yazi plugins and VS Code
+  extensions are not listed: `ya` and `code` can update them but cannot say what is outdated.
 - A new Windows or global method needs a command in `Update-All`; a static test fails without one.
 
 ## Profiles

@@ -287,17 +287,15 @@ Describe 'update commands' {
             BeforeEach {
                 Mock uv {
                     $script:uvCall = $args -join ' '
-                    $script:uvCerts = $env:UV_SYSTEM_CERTS
                     $global:LASTEXITCODE = 0
                 }
                 Mock Get-UvToolUpdates { & $row 'ruff' }
             }
 
-            It 'upgrades all uv tools with the Windows certificates' {
+            It 'upgrades all uv tools' {
                 Update-UvTools 6>&1 | Out-Null
 
                 $script:uvCall | Should -Be 'tool upgrade --all'
-                $script:uvCerts | Should -Be '1'
                 @((Read-PackageUpdatesCache).UvTools).Name | Should -Be @('ruff')
             }
         }
@@ -313,27 +311,12 @@ Describe 'update commands' {
         }
 
         Context 'Update-VSCodeExtensions' {
-            BeforeEach {
-                $previousNodeOptions = $env:NODE_OPTIONS
-                $env:NODE_OPTIONS = '--max-old-space-size=4096'
-                Mock code {
-                    $script:codeCall = $args -join ' '
-                    $script:nodeSystemCa = $env:NODE_USE_SYSTEM_CA
-                    $script:nodeOptions = $env:NODE_OPTIONS
-                }
-            }
+            It 'updates VS Code extensions' {
+                Mock code { $script:codeCall = $args -join ' ' }
 
-            AfterEach {
-                Set-Item Env:NODE_OPTIONS $previousNodeOptions
-            }
-
-            It 'updates VS Code extensions with the Windows certificates' {
                 Update-VSCodeExtensions 6>&1 | Out-Null
 
                 $script:codeCall | Should -Be '--update-extensions'
-                $script:nodeSystemCa | Should -Be '1'
-                $script:nodeOptions | Should -Be '--max-old-space-size=4096 --no-deprecation'
-                $env:NODE_OPTIONS | Should -Be '--max-old-space-size=4096'
             }
         }
 

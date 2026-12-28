@@ -18,8 +18,10 @@
 - `*.ps1`, `*.ps1.tmpl`, `*.psm1`, `*.psd1`: CRLF. Everything else: LF. Check with `git ls-files --eol <file>`.
 - Code comments give the reason in words: no issue, R, D or F numbers. Descriptive variable names.
 - No `Get-Command` guards in install scripts. No SDK version numbers in assertions about the real `packages.yaml` or a real install; mocked data may use them.
-- **Changed on 2026-12-28, after Tasks 1 to 5:** `02-dotnetup` also sets the user `PATH` and `DOTNET_ROOT` (D1, R6). Task 2 below describes the first version; the code and the spec are current.
-- Parallel agents share this worktree: each edits only the files of its task, none commits. The coordinator reviews, runs the tests and commits.
+- **Changed in review on 2026-12-28.** The spec and the code are current; the tasks below are updated only in short:
+  - One script `03-dotnet` replaces `02-dotnetup` and `03-dotnet-tools`, and also sets the user `PATH` and `DOTNET_ROOT` (R3 to R7).
+  - `dotnet sdk check` replaces our own comparison with the release index (R12).
+  - Profile fragments set the certificate variables; `Invoke-WithEnvironment` is gone.
 - Managed root: `%LOCALAPPDATA%\dotnetup\dotnet`. Executable: `~\.dotnetup\dotnetup.exe`.
 - Baseline on `bc21087`: static 191 passed, unit 143 passed, 0 failed.
 - Focused test run: `pwsh -NoProfile -Command "Import-Module Pester -MinimumVersion 6.0.0; Invoke-Pester <file> -Output Detailed"`. For files under `tests/windows/PackageUpdates`, first prepend `home/readonly_Documents/PowerShell/Modules` (absolute path) to `$env:PSModulePath`, or the installed copy is tested.
@@ -70,67 +72,15 @@ It 'leaves to the SDK what it contains' {
 - [ ] **Step 4: Run** `View`, `Packages`, `InstallScripts` and `ProfileFragments` tests. Expected: all pass.
 - [ ] **Step 5: Commit** `feat(packages): declare the .NET SDK channels under dotnetup`
 
-### Task 2: Install the SDKs
+### Task 2: Install the SDKs and the tools
 
 **Files:**
-- Create: `home/.chezmoiscripts/windows/run_onchange_before_02-dotnetup.ps1.tmpl`
-- Modify: `run_onchange_before_03-dotnet-tools.ps1.tmpl`
+- Create: `home/.chezmoiscripts/windows/run_onchange_before_03-dotnet.ps1.tmpl`, which replaces `03-dotnet-tools`
 - Test: create `tests/static/Dotnetup.Tests.ps1`; modify `InstallScripts.Tests.ps1`, `tests/windows/Installed-Apps-Modules.Tests.ps1`
 
-**Interfaces:**
-- Consumes: view key `dotnetup`.
-- Produces, inside the rendered script: `Assert-MicrosoftSignature([string]$Path)`, which throws or returns nothing.
-
-- [ ] **Step 1: Write the failing tests** in `Dotnetup.Tests.ps1`. `BeforeAll` renders the script with `profiles = @('sdk')` and defines the function from it, taken out with the PowerShell parser (`FunctionDefinitionAst`), so the shipped code is what runs.
-
-```powershell
-It 'rejects a script without a valid signature' {
-    Set-Content "$TestDrive\unsigned.ps1" 'exit 0'
-    { Assert-MicrosoftSignature "$TestDrive\unsigned.ps1" } | Should -Throw '*signature*'
-}
-
-It 'installs channels without prompts' {
-    $rendered | Should -Match 'sdk install \$\w+ --interactive false --no-progress'
-}
-
-It 'leaves the environment to dotnetup, in the mode without elevation' {
-    $rendered | Should -Match 'env set shell --shell pwsh'
-    $rendered | Should -Not -Match 'SetEnvironmentVariable|HKCU|MSBuildSDKsPath|everywhere'
-}
-
-It 'gives the .NET tools script the environment of dotnetup' {
-    $tools = (Get-RenderedTemplate -Source $root -Path $toolsScript -Data @{ profiles = @('sdk') }) -join "`n"
-    $tools | Should -Match 'env script --dotnet --shell pwsh \| Out-String \| Invoke-Expression'
-    $tools | Should -Not -Match 'GetEnvironmentVariable'
-}
-
-It 'renders empty without a channel' {
-    (Get-RenderedTemplate -Source $root -Path $script -Data @{ profiles = @('shell') }) -join '' | Should -Match '^\s*$'
-}
-
-It 'runs before the .NET tools script' {
-    $scripts = @(Get-ManagedPath -Source $root | Where-Object { $_ -like '.chezmoiscripts/windows/0*' })
-    $scripts.IndexOf('.chezmoiscripts/windows/02-dotnetup.ps1') | Should -BeGreaterThan -1
-    $scripts.IndexOf('.chezmoiscripts/windows/02-dotnetup.ps1') |
-        Should -BeLessThan $scripts.IndexOf('.chezmoiscripts/windows/03-dotnet-tools.ps1')
-}
-```
-
-  Add the script to both `-ForEach` lists of `InstallScripts.Tests.ps1` (module import and exit line; no absolute path).
-
-- [ ] **Step 2: Run** both files. Expected: the new tests fail because the script does not exist.
-- [ ] **Step 3: Write the script**, in the shape of `05-uv-tools`. One `Invoke-ProgressSteps -Title 'Installing .NET SDKs'` with these items, in this order:
-  - `dotnetup`: present when its executable exists. The action downloads `https://aka.ms/dotnetup/get-dotnetup.ps1` to a temporary file, calls `Assert-MicrosoftSignature`, runs it, and deletes the file in `finally`.
-  - `PowerShell environment`: never present, because the command changes nothing when the mode is already set. The action is `dotnetup env set shell --shell pwsh`.
-  - Each channel: present when `dotnetup list --format json --no-verify` has an `installSpecs` entry with `component` `SDK`, `source` `Explicit` and that `versionOrChannel`; without the executable, none is.
-
-  `Assert-MicrosoftSignature` requires `Get-AuthenticodeSignature` status `Valid` and `O=Microsoft Corporation` in the signer's subject. Last line: `exit (Get-ProgressExitCode $result)`.
-- [ ] **Step 4: Change `03-dotnet-tools`:** replace the two registry reads and their comment with `& "$HOME\.dotnetup\dotnetup.exe" env script --dotnet --shell pwsh | Out-String | Invoke-Expression`.
-- [ ] **Step 5: Run** `Dotnetup`, `InstallScripts`, `Templates` and `NoDecryptInCi` tests. Expected: all pass.
-- [ ] **Step 6: Add the post-apply tests** to `Installed-Apps-Modules.Tests.ps1`, in a context `.NET SDKs` that is generated only when the view has channels. They cannot run on the host. `BeforeAll` also loads `dotnetup env script` before `dotnet tool list`.
-  - For each channel: `~\.dotnetup\dotnetup.exe list --format json` has it in `installSpecs`, and every entry of `installations` has `isValid` true.
-  - `profile.ps1` in the real Documents folder contains `# dotnetup: begin`. In `pwsh -NoProfile -Command`, dot-sourcing it makes `(Get-Command dotnet).Source` the managed `dotnet.exe` and `DOTNET_ROOT` the managed root.
-- [ ] **Step 7: Commit** `feat(packages): install the .NET SDKs with dotnetup`
+- [x] **Step 1: Write the failing tests:** the download runs only after the signature check; every channel and tool is rendered, SDKs first; the user `DOTNET_ROOT` is set after `dotnetup env set shell`; `PATH` stays unexpanded and the machine scope is never written; empty without `sdk`.
+- [x] **Step 2: Write the script** in the flat style of the other numbered scripts (R3 to R7).
+- [x] **Step 3: Add the post-apply tests:** channels tracked, installations valid, user variables set, and a new shell finds the managed `dotnet`.
 
 ### Task 3: Check for newer SDKs and uv tools
 
