@@ -55,11 +55,11 @@ source is named.
   this order. SDKs and tools report through `StepProgress`. It renders empty without a channel and a tool. A failed SDK
   or tool exits 1.
 - **R4** If `~\.dotnetup\dotnetup.exe` is missing: download `https://aka.ms/dotnetup/get-dotnetup.ps1`, check its
-  signature (D3), run it, and set the environment (R6).
+  signature (D3), run it.
 - **R5** Install each declared channel that is not tracked yet, with
   `dotnetup sdk install <channel> --interactive false --no-progress`.
-- **R6** Once, with the installation of `dotnetup`: run `dotnetup env set none --dotnetup-on-path false`, then put the
-  managed root and `~\.dotnetup` first in the user `PATH` and set the user `DOTNET_ROOT`. The system scope and
+- **R6** If the user `DOTNET_ROOT` is not the managed root: run `dotnetup env set none --dotnetup-on-path false`, then put the
+  managed root and `~\.dotnetup` first in the user `PATH`, and set the user `DOTNET_ROOT` last. The system scope and
   `MSBuildSDKsPath` are never written.
 - **R7** The script reads both variables back for its own process, because it started before the install.
 - **R8** `home/dot_profile/tools/dotnet-sdk.ps1` becomes `dotnetup.ps1`; its content does not change.

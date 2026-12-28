@@ -13,10 +13,13 @@ if (-not (Test-Path "$HOME\.dotnetup\dotnetup.exe")) {
         throw 'get-dotnetup.ps1 has no valid Microsoft signature'
     }
     & $installer
+}
+
+$dotnetRoot = "$env:LOCALAPPDATA\dotnetup\dotnet"
+if ([Environment]::GetEnvironmentVariable('DOTNET_ROOT', 'User') -ne $dotnetRoot) {
+    Write-Host "► Setting PATH and DOTNET_ROOT" -ForegroundColor Cyan
     # Skips the first-use setup, which would change the system PATH
     & "$HOME\.dotnetup\dotnetup.exe" env set none --dotnetup-on-path false
-
-    $dotnetRoot = "$env:LOCALAPPDATA\dotnetup\dotnet"
     $userPath = [Environment]::GetEnvironmentVariable('PATH', 'User')
     [Environment]::SetEnvironmentVariable('PATH', "$dotnetRoot;$HOME\.dotnetup;$userPath", 'User')
     [Environment]::SetEnvironmentVariable('DOTNET_ROOT', $dotnetRoot, 'User')

@@ -27,6 +27,11 @@ Describe '.NET install script' {
         $rendered | Should -Match "(?s)env set none --dotnetup-on-path false.+SetEnvironmentVariable\('DOTNET_ROOT', \`$dotnetRoot, 'User'\)"
     }
 
+    It 'sets the variables also when dotnetup is already there without them' {
+        # A block of its own, not part of the download
+        $rendered | Should -Match "(?m)^if \(\[Environment\]::GetEnvironmentVariable\('DOTNET_ROOT', 'User'\) -ne \`$dotnetRoot\)"
+    }
+
     It 'writes only the user variables' {
         $rendered | Should -Not -Match "SetEnvironmentVariable\([^)]*'Machine'|HKLM|MSBuildSDKsPath|everywhere"
     }
