@@ -1,11 +1,12 @@
 {{- $v := includeTemplate "packages.tmpl" . | fromJson -}}
 {{- if or $v.dotnetup $v.dotnet_tools }}
-$ErrorActionPreference = 'Stop'
-
 Import-Module "$env:CHEZMOI_SOURCE_DIR/readonly_Documents/PowerShell/Modules/StepProgress/StepProgress.psd1" -ErrorAction Stop
 
-if (-not (Test-Path "$HOME\.dotnetup\dotnetup.exe")) {
-    Write-Host "► Installing dotnetup" -ForegroundColor Cyan
+$ProgressPreference = 'SilentlyContinue'
+$dotnetRoot = "$env:LOCALAPPDATA\dotnetup\dotnet"
+$result = Invoke-ProgressSteps -Title 'Installing dotnetup' -Items @('dotnetup') -IsPresent {
+    (Test-Path "$HOME\.dotnetup\dotnetup.exe") -and [Environment]::GetEnvironmentVariable('DOTNET_ROOT', 'User') -eq $dotnetRoot
+} -Action {
     $installer = "$env:TEMP\get-dotnetup.ps1"
     Invoke-WebRequest 'https://aka.ms/dotnetup/get-dotnetup.ps1' -OutFile $installer
     $signature = Get-AuthenticodeSignature $installer
@@ -13,17 +14,14 @@ if (-not (Test-Path "$HOME\.dotnetup\dotnetup.exe")) {
         throw 'get-dotnetup.ps1 has no valid Microsoft signature'
     }
     & $installer
-}
-
-$dotnetRoot = "$env:LOCALAPPDATA\dotnetup\dotnet"
-if ([Environment]::GetEnvironmentVariable('DOTNET_ROOT', 'User') -ne $dotnetRoot) {
-    Write-Host "► Setting PATH and DOTNET_ROOT" -ForegroundColor Cyan
     # Skips the first-use setup, which would change the system PATH
     & "$HOME\.dotnetup\dotnetup.exe" env set none --dotnetup-on-path false
+
     $userPath = [Environment]::GetEnvironmentVariable('PATH', 'User')
     [Environment]::SetEnvironmentVariable('PATH', "$dotnetRoot;$HOME\.dotnetup;$userPath", 'User')
     [Environment]::SetEnvironmentVariable('DOTNET_ROOT', $dotnetRoot, 'User')
 }
+if ($result.Failed) { exit 1 }
 
 # This process, started by chezmoi before the install, does not see the user variables yet
 $env:PATH = [Environment]::GetEnvironmentVariable('PATH', 'User') + ';' + [Environment]::GetEnvironmentVariable('PATH', 'Machine')
