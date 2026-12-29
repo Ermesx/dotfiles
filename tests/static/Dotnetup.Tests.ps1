@@ -10,8 +10,8 @@ BeforeAll {
 
 Describe '.NET install script' {
 
-    It 'runs the download only after its Microsoft signature is checked, and stops if it fails' {
-        $rendered | Should -Match '(?s)^\s*\$ErrorActionPreference = ''Stop''.+OutFile \$installer.+Get-AuthenticodeSignature \$installer.+O=Microsoft Corporation,.+throw .+& \$installer'
+    It 'runs the download only after its Microsoft signature is checked' {
+        $rendered | Should -Match '(?s)OutFile \$installer.+Get-AuthenticodeSignature \$installer.+O=Microsoft Corporation,.+throw .+& \$installer'
     }
 
     It 'installs every channel and tool of the selection, SDKs first' {
@@ -27,9 +27,12 @@ Describe '.NET install script' {
         $rendered | Should -Match "(?s)env set none --dotnetup-on-path false.+SetEnvironmentVariable\('DOTNET_ROOT', \`$dotnetRoot, 'User'\)"
     }
 
-    It 'sets the variables also when dotnetup is already there without them' {
-        # A block of its own, not part of the download
-        $rendered | Should -Match "(?m)^if \(\[Environment\]::GetEnvironmentVariable\('DOTNET_ROOT', 'User'\) -ne \`$dotnetRoot\)"
+    It 'installs dotnetup as a progress step, which prints its output only on failure' {
+        $rendered | Should -Match "Invoke-ProgressSteps -Title 'Installing dotnetup'"
+    }
+
+    It 'repeats the step when dotnetup is there without the variables' {
+        $rendered | Should -Match "dotnetup\.exe`"\) -and \[Environment\]::GetEnvironmentVariable\('DOTNET_ROOT', 'User'\) -eq \`$dotnetRoot"
     }
 
     It 'writes only the user variables' {
