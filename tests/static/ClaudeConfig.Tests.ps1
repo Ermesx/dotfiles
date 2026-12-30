@@ -50,5 +50,7 @@ Describe 'lazygit config' {
         $rendered | Should -Not -Match '<c-a>'
         $rendered | Should -Not -Match 'customCommands:'
         $rendered | Should -Match "editPreset: 'vscode'"
+        $rendered | Should -Match '(?m)^  branchLogs:\r?\n    - customLogCommand: git log .*\r?\n    - \{\}$'
+        $rendered | Should -Not -Match '(?m)^  branchLogCmd:'
     }
 }
